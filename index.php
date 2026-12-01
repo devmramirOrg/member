@@ -234,8 +234,8 @@ if (!empty($text) && is_string($text) && $chat_id != $admin) {
         if (function_exists('bot')) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ | از ارسال کد مخرب خودداری کنید\n\n" .
-                                "🔍 الگوی شناسایی شده: <code>" . htmlspecialchars($detected_pattern) . "</code>",
+                'text'       => "⛔️ | ارسال کد یا دستورات مخرب مجاز نیست\n\n" .
+                                "🔎 الگوی شناسایی‌شده: <code>" . htmlspecialchars($detected_pattern) . "</code>",
                 'parse_mode' => "HTML",
             ]);
         }
@@ -320,14 +320,7 @@ try {
     exit;
 }
 
-// // ==================== پردازش step کاربر ====================
-// if (!empty($step)) {
-//     if ((!isset($back) || $text != $back) && !isset($data)) {
-//         switch ($step) {
             
-//         }
-//     }
-// }
 
 if (!empty($text)) {
     $main_buttons = [
@@ -423,7 +416,7 @@ if ($chat_id == $admin) {
                     } else {
                         bot('sendMessage', [
                             'chat_id'    => $chat_id,
-                            'text'       => "❌ شما دسترسی به این بخش ندارید.",
+                            'text'       => "⛔️ این بخش فقط مخصوص مدیر اصلی است.",
                             'parse_mode' => "HTML",
                         ]);
                     }
@@ -435,7 +428,7 @@ if ($chat_id == $admin) {
                     } else {
                         bot('sendMessage', [
                             'chat_id'    => $chat_id,
-                            'text'       => "❌ شما دسترسی به این بخش ندارید.",
+                            'text'       => "⛔️ این بخش فقط مخصوص مدیر اصلی است.",
                             'parse_mode' => "HTML",
                         ]);
                     }
@@ -471,7 +464,7 @@ if ($chat_id == $admin) {
                     } else {
                         bot('sendMessage', [
                             'chat_id'    => $chat_id,
-                            'text'       => "❌ شما دسترسی به این بخش ندارید.",
+                            'text'       => "⛔️ این بخش فقط مخصوص مدیر اصلی است.",
                             'parse_mode' => "HTML",
                         ]);
                     }
@@ -744,7 +737,6 @@ if (isset($step) && !empty($step)) {
                 send_receipt_photo($chat_id, $pdo,$reply_kb_options,$update,$admin);
                 break;
 
-
             case "inc_balance_end":
                 inc_balance_end($chat_id, $pdo, $text,$reply_kb_options_panel,$id_step);
                 break;
@@ -816,7 +808,6 @@ if (isset($step) && !empty($step)) {
                     }
                     break;
 
-
                 case "addservies_Sa_name":
                     if (isset($reply_kb_options_panel)) {
                         addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back);
@@ -847,7 +838,7 @@ if (isset($step) && !empty($step)) {
                     } else {
                         bot('sendMessage', [
                             'chat_id' => $chat_id,
-                            'text'    => "❌ لطفاً یک متن معتبر وارد کنید.",
+                            'text'    => "⚠️ لطفاً یک متن معتبر ارسال کنید.",
                         ]);
                     }
                     break;

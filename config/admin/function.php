@@ -4,7 +4,7 @@ function admin($chat_id, $reply_kb_options_panel){
 
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "به پنل مدیریت خوش امدید",
+            'text' => "⚙️ <b>پنل مدیریت</b>\n\n👇 یکی از گزینه‌های پایین را انتخاب کنید:",
             'parse_mode' => 'Markdown',
             'reply_markup' => json_encode($reply_kb_options_panel)
         ]);
@@ -14,7 +14,7 @@ function global_message($pdo,$chat_id,$reply_kb_options_back){
 
 bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را بنویسید",
+        'text' => "✍️ پیام همگانی را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -24,62 +24,61 @@ bot('sendMessage',[
 }
 
 function key_hmgani_send($text, $pdo, $chat_id, $reply_kb_options_panel) {
-    
+
     set_time_limit(0);
     ini_set('memory_limit', '512M');
-    
+
     try {
         $stmt = $pdo->prepare("SELECT `id` FROM `users`");
         $stmt->execute();
         $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $totalUsers = count($users);
-        
+
         if ($totalUsers == 0) {
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text' => "❌ هیچ کاربری در دیتابیس وجود ندارد.",
+                'text' => "😕 هنوز کاربری در ربات ثبت نشده است.",
                 'reply_markup' => json_encode($reply_kb_options_panel)
             ]);
             return;
         }
-        
+
         $startMessage = bot('sendMessage', [
             'chat_id' => $chat_id,
             'text' => "⏳ شروع ارسال به <b>" . number_format($totalUsers) . "</b> کاربر...\n\n" .
                       "🔄 ارسال در پس‌زمینه انجام می‌شود...",
             'parse_mode' => "HTML"
         ]);
-        
+
         $startMessageId = $startMessage['result']['message_id'] ?? null;
-        
-       
-        $chunkSize = 10; 
+
+        $chunkSize = 10;
         $chunks = array_chunk($users, $chunkSize);
         $childPids = [];
-        
+
         $logFile = sys_get_temp_dir() . '/send_log_' . uniqid() . '.txt';
-        
+
         foreach ($chunks as $chunkIndex => $chunk) {
             $pid = pcntl_fork();
-            
+
             if ($pid == -1) {
                 error_log("Failed to fork process for chunk " . $chunkIndex);
                 continue;
             } elseif ($pid == 0) {
-                
+
                 $childSuccess = 0;
                 $childFail = 0;
-                
+
                 foreach ($chunk as $user) {
                     $user_id = $user['id'];
-                    
+
                     try {
                         $result = bot('sendMessage', [
                             'chat_id' => $user_id,
                             'text' => $text,
                             'parse_mode' => "HTML",
                         ]);
-                        
+
                         if (isset($result['ok']) && $result['ok'] === true) {
                             $childSuccess++;
                         } else {
@@ -88,28 +87,26 @@ function key_hmgani_send($text, $pdo, $chat_id, $reply_kb_options_panel) {
                     } catch (Exception $e) {
                         $childFail++;
                     }
-                    
+
                     usleep(100000);
                 }
-                
+
                 file_put_contents($logFile, "chunk_{$chunkIndex}:{$childSuccess}:{$childFail}\n", FILE_APPEND);
-                
+
                 exit(0);
             } else {
                 $childPids[] = $pid;
             }
         }
 
-        
         $status = null;
         foreach ($childPids as $pid) {
             pcntl_waitpid($pid, $status);
         }
-     
-        
+
         $successCount = 0;
         $failCount = 0;
-        
+
         if (file_exists($logFile)) {
             $lines = file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
             foreach ($lines as $line) {
@@ -119,21 +116,19 @@ function key_hmgani_send($text, $pdo, $chat_id, $reply_kb_options_panel) {
                     $failCount += intval($parts[2]);
                 }
             }
-            unlink($logFile); 
+            unlink($logFile);
         }
-        
-  
-        
-        $finalText = "✅ <b>ارسال پیام همگانی کامل شد</b>\n";
+
+        $finalText = "✅ <b>ارسال پیام همگانی تمام شد</b>\n";
         $finalText .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
         $finalText .= "👥 کل کاربران: <b>" . number_format($totalUsers) . "</b>\n";
-        $finalText .= "✅ ارسال موفق: <b>" . number_format($successCount) . "</b>\n";
-        $finalText .= "❌ ارسال ناموفق: <b>" . number_format($failCount) . "</b>\n";
+        $finalText .= "✅ موفق: <b>" . number_format($successCount) . "</b>\n";
+        $finalText .= "❌ ناموفق: <b>" . number_format($failCount) . "</b>\n";
         $finalText .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $finalText .= "📅 تاریخ: " . date('Y/m-d H:i:s') . "\n\n";
-        $finalText .= "⚡ ارسال به صورت موازی (Async) انجام شد.\n";
-        $finalText .= "📊 تعداد فرآیندهای موازی: " . count($chunks);
-        
+        $finalText .= "📅 تاریخ: " . date('Y/m/d H:i:s') . "\n\n";
+        $finalText .= "⚡ ارسال به‌صورت موازی انجام شد.\n";
+        $finalText .= "🧮 تعداد فرآیندهای موازی: " . count($chunks);
+
         if ($startMessageId) {
             bot('editMessageText', [
                 'chat_id' => $chat_id,
@@ -143,15 +138,15 @@ function key_hmgani_send($text, $pdo, $chat_id, $reply_kb_options_panel) {
                 'reply_markup' => json_encode($reply_kb_options_panel)
             ]);
         }
-        
+
         $stmtUpdate = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
         $stmtUpdate->execute([':chat_id' => $chat_id]);
-        
+
     } catch (PDOException $e) {
         error_log("Database Error in key_hmgani_send: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "❌ خطای دیتابیس: " . $e->getMessage(),
+            'text' => "⚠️ خطای دیتابیس: " . $e->getMessage(),
             'reply_markup' => json_encode($reply_kb_options_panel)
         ]);
         $stmtUpdate = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
@@ -160,7 +155,7 @@ function key_hmgani_send($text, $pdo, $chat_id, $reply_kb_options_panel) {
         error_log("Error in key_hmgani_send: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "❌ خطا: " . $e->getMessage(),
+            'text' => "⚠️ خطا: " . $e->getMessage(),
             'reply_markup' => json_encode($reply_kb_options_panel)
         ]);
         $stmtUpdate = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
@@ -175,11 +170,11 @@ $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'suppprt_result_send' WHERE i
 
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "👤 کاربری که میخای براش پیام بفرستی پیام را به صورت زیر بنویس\nid,message",
+        'text' => "✉️ پیام خود را به این شکل ارسال کنید:\n\nآیدی_عددی,متن پیام\n\nمثال:\n123456789,سلام، سفارش شما آماده است",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
-    
+
 }
 
 function suppprt_result_send($text,$pdo,$chat_id,$reply_kb_options_panel){
@@ -187,29 +182,27 @@ function suppprt_result_send($text,$pdo,$chat_id,$reply_kb_options_panel){
 $stmt = $pdo->prepare("UPDATE `users` SET `step`='none' WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => $chat_id]);
 
-    $text_admin = explode(",", $text, 2); 
+    $text_admin = explode(",", $text, 2);
     $user_id = trim($text_admin[0]);
     $msg = trim($text_admin[1]);
 
     bot('sendMessage', [
         'chat_id' => $user_id,
-        'text' => "👨‍💻 یک پیام از طرف مدیریت براتون امد
-
-📝 : $msg",
+        'text' => "👨‍💼 پیام جدید از طرف مدیریت\n\n💬 $msg",
     ]);
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ انجام شد",
+        'text' => "✅ با موفقیت انجام شد.",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
-    
+
 }
 function global_forward($pdo,$chat_id,$reply_kb_options_back){
 
 bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را فوروارد کنید",
+        'text' => "🔁 پیام مورد نظر را برای فوروارد همگانی ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -234,118 +227,104 @@ $stmt = $pdo->prepare("UPDATE `users` SET `step`='none' WHERE `id` = :chat_id LI
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ انجام شد",
+        'text' => "✅ با موفقیت انجام شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
 }
 
 function Statistics($pdo, $chat_id) {
-    
+
     try {
 
-        
         $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM `users`");
         $stmt->execute();
         $total_users = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-        
+
         $today = date('Y-m-d');
         $stmt = $pdo->prepare("SELECT COUNT(*) as today FROM `users` WHERE `date` = ?");
         $stmt->execute([$today]);
         $today_users = $stmt->fetch(PDO::FETCH_ASSOC)['today'] ?? 0;
-        
+
         $seven_days_ago = date('Y-m-d', strtotime('-7 days'));
         $stmt = $pdo->prepare("SELECT COUNT(*) as week FROM `users` WHERE `date` >= ?");
         $stmt->execute([$seven_days_ago]);
         $week_users = $stmt->fetch(PDO::FETCH_ASSOC)['week'] ?? 0;
-        
+
         $thirty_days_ago = date('Y-m-d', strtotime('-30 days'));
         $stmt = $pdo->prepare("SELECT COUNT(*) as month FROM `users` WHERE `date` >= ?");
         $stmt->execute([$thirty_days_ago]);
         $month_users = $stmt->fetch(PDO::FETCH_ASSOC)['month'] ?? 0;
-        
+
         $stmt = $pdo->prepare("SELECT COUNT(*) as active FROM `users` WHERE `step` != 'none'");
         $stmt->execute();
         $active_users = $stmt->fetch(PDO::FETCH_ASSOC)['active'] ?? 0;
-        
+
         $inactive_users = $total_users - $active_users;
-        
+
         $stmt = $pdo->prepare("SELECT COUNT(*) as ban FROM `users` WHERE `account` = 'ban'");
         $stmt->execute();
         $banned_users = $stmt->fetch(PDO::FETCH_ASSOC)['ban'] ?? 0;
-        
- 
 
         $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM `channels`");
         $stmt->execute();
         $total_channels = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-        
-     
-
 
         $stmt = $pdo->prepare("SELECT COUNT(*) as total FROM `admin`");
         $stmt->execute();
         $total_admins = $stmt->fetch(PDO::FETCH_ASSOC)['total'] ?? 0;
-        
-      
-        
+
         $stmt = $pdo->prepare("SELECT * FROM `setting` LIMIT 1");
         $stmt->execute();
         $settings = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         $bot_status = ($settings && $settings['bot'] == 'on') ? '🟢 روشن' : '🔴 خاموش';
         $support_status = ($settings && $settings['support'] == 'on') ? '🟢 فعال' : '🔴 غیرفعال';
         $join_status = ($settings && $settings['join'] == 'on') ? '🟢 فعال' : '🔴 غیرفعال';
-        
-        
-        
-        
-        
-        $text = "📊 <b>آمار جامع ربات</b>\n";
+
+        $text = "📈 <b>گزارش آماری ربات</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
-        
-        $text .= "👥 <b>آمار کاربران</b>\n";
+
+        $text .= "👥 <b>کاربران</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $text .= "👤 کل کاربران: <b>" . number_format($total_users) . "</b>\n";
-        $text .= "🟢 کاربران فعال: <b>" . number_format($active_users) . "</b>\n";
-        $text .= "🔴 کاربران غیرفعال: <b>" . number_format($inactive_users) . "</b>\n";
-        $text .= "🚫 کاربران مسدود: <b>" . number_format($banned_users) . "</b>\n\n";
-        
-        $text .= "📈 <b>آمار رشد کاربران</b>\n";
+        $text .= "👤 مجموع کاربران: <b>" . number_format($total_users) . "</b>\n";
+        $text .= "🟢 فعال: <b>" . number_format($active_users) . "</b>\n";
+        $text .= "🔴 غیرفعال: <b>" . number_format($inactive_users) . "</b>\n";
+        $text .= "🚫 مسدود: <b>" . number_format($banned_users) . "</b>\n\n";
+
+        $text .= "📈 <b>رشد کاربران</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
         $text .= "📅 امروز: <b>" . number_format($today_users) . "</b> کاربر\n";
         $text .= "📆 ۷ روز اخیر: <b>" . number_format($week_users) . "</b> کاربر\n";
         $text .= "📊 ۳۰ روز اخیر: <b>" . number_format($month_users) . "</b> کاربر\n\n";
-        
+
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $text .= "📡 کل کانال‌ها: <b>" . number_format($total_channels) . "</b>\n\n";
-        
-        $text .= "🔘 <b>آمار دکمه‌ها</b>\n";
-        $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";        
-        $text .= "👨‍💼 <b>آمار ادمین‌ها</b>\n";
+        $text .= "📡 کانال‌های عضویت اجباری: <b>" . number_format($total_channels) . "</b>\n\n";
+
+        $text .= "🔘 <b>دکمه‌ها</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $text .= "🛡️ تعداد ادمین‌ها: <b>" . number_format($total_admins) . "</b>\n\n";
-        
-        $text .= "⚙️ <b>وضعیت ربات</b>\n";
+        $text .= "👨‍💼 <b>مدیران</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-        $text .= "🤖 وضعیت ربات: <b>" . $bot_status . "</b>\n";
-        $text .= "💬 وضعیت پشتیبانی: <b>" . $support_status . "</b>\n";
-        $text .= "📢 وضعیت جوین: <b>" . $join_status . "</b>\n";
-        
+        $text .= "🛡 تعداد مدیران: <b>" . number_format($total_admins) . "</b>\n\n";
+
+        $text .= "⚙️ <b>وضعیت سیستم</b>\n";
+        $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
+        $text .= "🤖 ربات: <b>" . $bot_status . "</b>\n";
+        $text .= "💬 پشتیبانی: <b>" . $support_status . "</b>\n";
+        $text .= "📢 عضویت اجباری: <b>" . $join_status . "</b>\n";
+
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
         $text .= "📅 تاریخ: " . date('Y/m/d H:i:s');
-        
-   
+
         $inline_keyboard = [
             [
-                ['text' => "🔄 بروزرسانی", 'callback_data' => "refresh_statistics"]
+                ['text' => "🔄 به‌روزرسانی آمار", 'callback_data' => "refresh_statistics"]
             ],
             [
-                ['text' => "🔙 بازگشت به پنل ادمین", 'callback_data' => "back_to_admin"]
+                ['text' => "⚙️ برگشت به پنل مدیریت", 'callback_data' => "back_to_admin"]
             ]
         ];
-        
-       
+
         bot('sendMessage', [
             'chat_id' => $chat_id,
             'text' => $text,
@@ -354,18 +333,18 @@ function Statistics($pdo, $chat_id) {
                 'inline_keyboard' => $inline_keyboard
             ])
         ]);
-        
+
     } catch (PDOException $e) {
         error_log("Statistics error: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "❌ خطا در دریافت آمار: " . $e->getMessage(),
+            'text' => "⚠️ دریافت آمار انجام نشد: " . $e->getMessage(),
         ]);
     } catch (Exception $e) {
         error_log("Statistics error: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "❌ خطا: " . $e->getMessage(),
+            'text' => "⚠️ خطا: " . $e->getMessage(),
         ]);
     }
 }
@@ -373,7 +352,7 @@ function kasrAdmin($pdo,$chat_id,$reply_kb_options_back){
 
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "👤 ایدی عددی کاربر را ارسال کنید",
+        'text' => "🆔 آیدی عددی کاربر را ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -383,10 +362,10 @@ function kasrAdmin($pdo,$chat_id,$reply_kb_options_back){
 }
 
 function ad_admin($pdo,$chat_id,$reply_kb_options_back){
-    
+
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "👤 ایدی عددی کاربر را ارسال کنید",
+        'text' => "🆔 آیدی عددی کاربر را ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -404,20 +383,19 @@ function kasr_admin_send($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ کاربر با موفقیت از ادمین حذف شد",
+        'text' => "✅ دسترسی مدیریتی این کاربر برداشته شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
 
     bot('sendMessage', [
         'chat_id' => $text,
-        'text' => "✅ مدیر شما را از مدیریت حذف کرد",
+        'text' => "ℹ️ دسترسی مدیریتی شما توسط مدیر اصلی برداشته شد.",
         'parse_mode' => "HTML",
     ]);
     $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => $chat_id]);
 
-    
 }
 
 function add_admin_send($text,$pdo,$chat_id,$reply_kb_options_panel){
@@ -429,21 +407,20 @@ function add_admin_send($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ کاربر با موفقیت به عنوان ادمین اضافه شد",
+        'text' => "✅ کاربر به‌عنوان مدیر اضافه شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
 
     bot('sendMessage', [
         'chat_id' => $user_id,
-        'text' => "✅ شما توسط مالک ربات به عنوان ادمین اضافه شدید",
+        'text' => "🎉 شما توسط مالک ربات به‌عنوان مدیر اضافه شدید. برای ورود به پنل، /admin را بزنید.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
     $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => $chat_id]);
 
-    
 }
 
 function onbot($pdo, $chat_id,$admin){
@@ -455,14 +432,14 @@ if ($chat_id == $admin){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ ربات با موفقیت روشن شد",
+        'text' => "🟢 ربات فعال شد.",
         'parse_mode' => "HTML",
     ]);
     }else {
-        
+
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "❌ شما اجازه دسترسی به این بخش را ندارید",
+            'text' => "⛔️ این بخش فقط مخصوص مدیر اصلی است.",
             'parse_mode' => "HTML",
         ]);
     }
@@ -477,14 +454,14 @@ if ($chat_id == $admin){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ ربات با موفقیت خاموش شد",
+        'text' => "🔴 ربات غیرفعال شد.",
         'parse_mode' => "HTML",
     ]);
 }else {
-    
+
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "❌ شما اجازه دسترسی به این بخش را ندارید",
+        'text' => "⛔️ این بخش فقط مخصوص مدیر اصلی است.",
         'parse_mode' => "HTML",
     ]);
 }
@@ -494,7 +471,7 @@ function banUser($pdo, $chat_id, $reply_kb_options_back){
 
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "👤 ایدی عددی کاربر را ارسال کنید",
+        'text' => "🆔 آیدی عددی کاربر را ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -507,7 +484,7 @@ function unbanU($pdo, $chat_id, $reply_kb_options_back){
 
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "👤 ایدی عددی کاربر را ارسال کنید",
+        'text' => "🆔 آیدی عددی کاربر را ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -525,18 +502,16 @@ function ban_user_send($text,$pdo,$chat_id,$reply_kb_options_panel){
     $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE id = :chat_id LIMIT 1");
     $stmt->execute(['chat_id' => $chat_id]);
 
-
-
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ کاربر با موفقیت بن شد",
+        'text' => "🚫 کاربر مسدود شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
 
     bot('sendMessage', [
         'chat_id' => $user_id,
-        'text' => "❌ شما توسط مدیریت ربات بن شدید",
+        'text' => "🚫 دسترسی شما به ربات توسط مدیریت مسدود شد.",
         'parse_mode' => "HTML",
     ]);
 }
@@ -552,40 +527,40 @@ function unban_user_send($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ کاربر با موفقیت از بن خارج شد",
+        'text' => "♻️ مسدودیت کاربر برداشته شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
 
     bot('sendMessage', [
         'chat_id' => $user_id,
-        'text' => "✅ شما توسط مدیریت ربات از بن خارج شدید",
+        'text' => "✅ مسدودیت شما برداشته شد. می‌توانید دوباره از ربات استفاده کنید.",
         'parse_mode' => "HTML",
     ]);
 }
 
 function motonSeting($chat_id){
-       
+
   bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "👤 به تنظیمات متن ها خوش امدید",
+        'text' => "📝 <b>ویرایش متن‌های ربات</b>\n\n👇 متنی که می‌خواهید تغییر کند را انتخاب کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => "📩 استارت", 'callback_data' => "start_Txt"]
+                    ['text' => "🏠 متن شروع", 'callback_data' => "start_Txt"]
                 ],
                 [
-                    ['text' => "📩 قوانین", 'callback_data' => "rules_Txt"]
+                    ['text' => "📜 متن قوانین", 'callback_data' => "rules_Txt"]
                 ],
                 [
-                    ['text' => "📩 راهنما", 'callback_data' => "help_Txt"]
+                    ['text' => "❓ متن راهنما", 'callback_data' => "help_Txt"]
                 ],
                 [
-                    ['text' => "📩 پشتیبانی", 'callback_data' => "support_Txt"]
+                    ['text' => "💬 متن پشتیبانی", 'callback_data' => "support_Txt"]
                 ],
                 [
-                    ['text' => "📩 جوین", 'callback_data' => "join_Txt"]
+                    ['text' => "📢 متن عضویت اجباری", 'callback_data' => "join_Txt"]
                 ]
             ]
         ])
@@ -596,7 +571,7 @@ function support_Txt($chat_id,$reply_kb_options_back,$pdo){
 
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را ارسال کنید",
+        'text' => "✍️ متن جدید را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -606,24 +581,22 @@ function support_Txt($chat_id,$reply_kb_options_back,$pdo){
 }
 
 function adminSetting($chat_id, $pdo) {
-    
-    
+
     $admins = get_admins_list($pdo);
     $admin_count = count($admins);
-    
-    $text = "👥 <b>مدیریت ادمین‌ها</b>\n";
+
+    $text = "👑 <b>مدیریت مدیران</b>\n";
     $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-    $text .= "📊 تعداد ادمین‌ها: <b>" . $admin_count . "</b>\n";
+    $text .= "🛡 تعداد مدیران: <b>" . $admin_count . "</b>\n";
     $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
-    $text .= "از دکمه‌های زیر برای مدیریت ادمین‌ها استفاده کنید:\n\n";
-    
-    
+    $text .= "برای حذف هر مدیر، دکمه کنار نام او را بزنید:\n\n";
+
     if ($admin_count > 0) {
-        $text .= "📋 <b>لیست ادمین‌ها:</b>\n";
+        $text .= "📋 <b>فهرست مدیران:</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
         $index = 1;
         foreach ($admins as $admin_id) {
-            
+
             $admin_name = get_user_name($pdo, $admin_id);
             $text .= "{$index}. 🆔 <code>{$admin_id}</code>";
             if (!empty($admin_name)) {
@@ -634,35 +607,31 @@ function adminSetting($chat_id, $pdo) {
         }
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
     } else {
-        $text .= "⚠️ هیچ ادمینی ثبت نشده است.\n";
+        $text .= "😕 هنوز مدیری ثبت نشده است.\n";
         $text .= "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
     }
-    
-    
+
     $inline_keyboard = [];
-    
-    
-    
+
     if ($admin_count > 0) {
         foreach ($admins as $admin_id) {
-            
+
             $short_id = mb_substr($admin_id, 0, 8);
             $admin_name = get_user_name($pdo, $admin_id);
-            $button_text = "🗑️ حذف " . $short_id;
+            $button_text = "🗑 حذف " . $short_id;
             if (!empty($admin_name)) {
-                $button_text = "🗑️ حذف " . $admin_name;
+                $button_text = "🗑 حذف " . $admin_name;
             }
             $inline_keyboard[] = [
                 ['text' => $button_text, 'callback_data' => "delete_admins:$admin_id"]
             ];
         }
     }
-    
-    
+
     $inline_keyboard[] = [
-        ['text' => "🔙 بازگشت به پنل ادمین", 'callback_data' => "back_to_admin"]
+        ['text' => "⚙️ برگشت به پنل مدیریت", 'callback_data' => "back_to_admin"]
     ];
-    
+
     bot('sendMessage', [
         'chat_id' => $chat_id,
         'text' => $text,
@@ -672,10 +641,6 @@ function adminSetting($chat_id, $pdo) {
         ])
     ]);
 }
-
-
-
-
 
 function get_admins_list($pdo) {
     try {
@@ -689,17 +654,13 @@ function get_admins_list($pdo) {
     }
 }
 
-
-
-
-
 function get_user_name($pdo, $user_id) {
     try {
-        
+
         $stmt = $pdo->prepare("SELECT `first_name`, `username` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute([':id' => $user_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         if ($user) {
             $name = $user['first_name'] ?? '';
             if (!empty($user['username'])) {
@@ -707,8 +668,7 @@ function get_user_name($pdo, $user_id) {
             }
             return $name;
         }
-        
-        
+
         global $token;
         $url = "https://api.telegram.org/bot$token/getChat?chat_id=$user_id";
         $ch = curl_init();
@@ -718,7 +678,7 @@ function get_user_name($pdo, $user_id) {
         curl_setopt($ch, CURLOPT_TIMEOUT, 10);
         $response = curl_exec($ch);
         curl_close($ch);
-        
+
         if ($response) {
             $result = json_decode($response, true);
             if (isset($result['ok']) && $result['ok'] === true) {
@@ -730,7 +690,7 @@ function get_user_name($pdo, $user_id) {
                 return $first_name;
             }
         }
-        
+
         return '';
     } catch (PDOException $e) {
         error_log("get_user_name error: " . $e->getMessage());
@@ -738,61 +698,54 @@ function get_user_name($pdo, $user_id) {
     }
 }
 
-
 function delete_admins($update,$chat_id, $pdo, $admin_id, $message_id2 = null) {
-   
-    
+
     try {
-        
+
         $stmt = $pdo->prepare("SELECT `id` FROM `admin` WHERE `id` = :id LIMIT 1");
         $stmt->execute([':id' => $admin_id]);
         $admin = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
         if (!$admin) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $update->callback_query->id ?? null,
-                'text' => "❌ ادمین مورد نظر یافت نشد.",
+                'text' => "🔍 این مدیر پیدا نشد.",
                 'show_alert' => true
             ]);
             return;
         }
-        
-        
+
         $stmt = $pdo->prepare("DELETE FROM `admin` WHERE `id` = :id LIMIT 1");
         $stmt->execute([':id' => $admin_id]);
-        
-        
+
         bot('answerCallbackQuery', [
             'callback_query_id' => $update->callback_query->id ?? null,
-            'text' => "✅ ادمین با موفقیت حذف شد",
+            'text' => "✅ مدیر حذف شد.",
             'show_alert' => false
         ]);
-        
-        
+
         $admin_name = get_user_name($pdo, $admin_id);
         $name_text = !empty($admin_name) ? " ({$admin_name})" : "";
-        
+
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => "✅ ادمین با آیدی <code>$admin_id</code>{$name_text} با موفقیت حذف شد.",
+            'text' => "✅ مدیر <code>$admin_id</code>{$name_text} حذف شد.",
             'parse_mode' => "HTML",
         ]);
-        
-        
+
         bot('sendMessage', [
             'chat_id' => $admin_id,
-            'text' => "⚠️ دسترسی ادمین شما حذف شد.",
+            'text' => "ℹ️ دسترسی مدیریتی شما برداشته شد.",
             'parse_mode' => "HTML",
         ]);
-        
-        
+
         adminSetting($chat_id, $pdo);
-        
+
     } catch (PDOException $e) {
         error_log("delete_admin error: " . $e->getMessage());
         bot('answerCallbackQuery', [
             'callback_query_id' => $update->callback_query->id ?? null,
-            'text' => "❌ خطا در حذف ادمین",
+            'text' => "⚠️ حذف مدیر انجام نشد.",
             'show_alert' => true
         ]);
     }
@@ -800,7 +753,7 @@ function delete_admins($update,$chat_id, $pdo, $admin_id, $message_id2 = null) {
 
 function back_to_admin_setting($chat_id, $pdo, $message_id2 = null) {
     if ($message_id2) {
-        
+
         adminSetting($chat_id, $pdo);
     } else {
         adminSetting($chat_id, $pdo);
@@ -814,7 +767,7 @@ function support_Txt_end($text, $pdo, $chat_id, $reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ متن پشتیبانی با موفقیت تغییر کرد",
+        'text' => "✅ متن پشتیبانی به‌روز شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -825,7 +778,7 @@ function support_Txt_end($text, $pdo, $chat_id, $reply_kb_options_panel){
 function rules_Txt($chat_id,$reply_kb_options_back,$pdo){
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را ارسال کنید",
+        'text' => "✍️ متن جدید را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -840,7 +793,7 @@ function rules_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ متن قوانین با موفقیت تغییر کرد",
+        'text' => "✅ متن قوانین به‌روز شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -852,7 +805,7 @@ function rules_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 function help_Txt($chat_id,$reply_kb_options_back,$pdo){
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را ارسال کنید",
+        'text' => "✍️ متن جدید را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -867,7 +820,7 @@ function help_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ متن راهنما با موفقیت تغییر کرد",
+        'text' => "✅ متن راهنما به‌روز شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -879,7 +832,7 @@ function help_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 function join_Txt($chat_id,$reply_kb_options_back,$pdo){
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را ارسال کنید",
+        'text' => "✍️ متن جدید را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -894,7 +847,7 @@ function join_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ متن جوین با موفقیت تغییر کرد",
+        'text' => "✅ متن عضویت اجباری به‌روز شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -906,7 +859,7 @@ function join_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 function start_Txt($chat_id,$reply_kb_options_back,$pdo){
     bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 پیام خود را ارسال کنید",
+        'text' => "✍️ متن جدید را بنویسید و ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -921,7 +874,7 @@ function start_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "✅ متن استارت با موفقیت تغییر کرد",
+        'text' => "✅ متن شروع به‌روز شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -932,19 +885,18 @@ function start_Txt_end($text,$pdo,$chat_id,$reply_kb_options_panel){
 
 function setingbot($chat_id){
 
-
   bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "👤 به تنظیمات ربات خوش امدید",
+        'text' => "🧩 <b>تنظیمات ربات</b>\n\n👇 بخش مورد نظر را انتخاب کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => "📢 کانال جوین", 'callback_data' => "chaneljoinseting"],
-                    ['text' => "📢 تبلیغات", 'callback_data' => "advertisementseting"],
+                    ['text' => "📡 کانال‌های اجباری", 'callback_data' => "chaneljoinseting"],
+                    ['text' => "📣 تبلیغات", 'callback_data' => "advertisementseting"],
                 ],
                 [
-                    ['text' => "📢 مدیریت سرویس", 'callback_data' => "servisseting"],
+                    ['text' => "🗂 مدیریت سرویس‌ها", 'callback_data' => "servisseting"],
                 ],
 
             ]
@@ -954,12 +906,12 @@ function setingbot($chat_id){
 function servisseting($chat_id){
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "👤 به سرویس های ربات خوش آمدید",
+        'text' => "🗂 <b>مدیریت سرویس‌ها</b>\n\n👇 یک گزینه را انتخاب کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => "📢 اضافه کردن", 'callback_data' => "addservies"],
+                    ['text' => "➕ افزودن سرویس", 'callback_data' => "addservies"],
                 ],
             ]
         ])
@@ -974,17 +926,17 @@ function addservies($chat_id,$pdo){
 
 bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "👤 به سرویس های ربات خوش امدید",
+        'text' => "🗂 <b>مدیریت سرویس‌ها</b>\n\n👇 یک گزینه را انتخاب کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => "📢 اضافه کردن اصلی", 'callback_data' => "addservies_Sa"],
-                    ['text' => "📢 حذف کردن اصلی", 'callback_data' => "deletserves_Sa"],
+                    ['text' => "➕ افزودن دسته‌بندی", 'callback_data' => "addservies_Sa"],
+                    ['text' => "🗑 حذف دسته‌بندی", 'callback_data' => "deletserves_Sa"],
                 ],
                 [
-                    ['text' => "📢 اضافه کردن فرعی", 'callback_data' => "addservies_Sf"],
-                    ['text' => "📢 حذف کردن فرعی", 'callback_data' => "deletserves_Sf"],
+                    ['text' => "➕ افزودن سرویس به دسته", 'callback_data' => "addservies_Sf"],
+                    ['text' => "🗑 حذف سرویس از دسته", 'callback_data' => "deletserves_Sf"],
                 ],
 
             ]
@@ -994,21 +946,19 @@ bot('sendMessage', [
 
 function deletserves($chat_id,$pdo){
 
-
 }
 
 function deletserves_Sf($chat_id, $pdo){
 try {
-        
+
         $stmt = $pdo->prepare("SELECT `id`, `name`, `desciption` FROM `servicesF` ORDER BY `name` ASC");
         $stmt->execute();
         $services = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        
         if (empty($services)) {
             $keyboard = [
                 [
-                    ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                    ['text' => "⬅️ برگشت", 'callback_data' => "back"],
                 ]
             ];
 
@@ -1023,13 +973,11 @@ try {
             return true;
         }
 
-        
-        $text  = "📂 <b>حذف سرویس‌های اصلی</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "👇 روی دکمه <b>🗑 حذف</b> کنار هر سرویس بزنید:\n\n";
-        $text .= "📊 تعداد سرویس‌ها: <b>" . count($services) . "</b>";
+        $text  = "📂 <b>حذف سرویس</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "👇 دکمه <b>🗑 حذف</b> کنار هر مورد را بزنید:\n\n";
+        $text .= "🔢 تعداد سرویس‌ها: <b>" . count($services) . "</b>";
 
-        
         $keyboard = [];
 
         foreach ($services as $service) {
@@ -1048,12 +996,10 @@ try {
             ];
         }
 
-        
         $keyboard[] = [
-            ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+            ['text' => "⬅️ برگشت", 'callback_data' => "back"],
         ];
 
-        
         bot('sendMessage', [
             'chat_id'      => $chat_id,
             'text'         => $text,
@@ -1070,7 +1016,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1081,23 +1027,22 @@ try {
 function deletserves_Sa($chat_id, $pdo)
 {
     try {
-        
+
         $stmt = $pdo->prepare("SELECT `id`, `name`, `desciption` FROM `servicesA` ORDER BY `name` ASC");
         $stmt->execute();
         $services = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        
         if (empty($services)) {
             $keyboard = [
                 [
-                    ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                    ['text' => "⬅️ برگشت", 'callback_data' => "back"],
                 ]
             ];
 
             bot('sendMessage', [
                 'chat_id'      => $chat_id,
-                'text'         => "📂 <b>حذف سرویس‌های اصلی</b>\n\n"
-                                . "❌ هیچ سرویس اصلی ثبت نشده است.",
+                'text'         => "📂 <b>حذف دسته‌بندی</b>\n\n"
+                                . "😕 هنوز دسته‌بندی‌ای ثبت نشده است.",
                 'parse_mode'   => "HTML",
                 'reply_markup' => json_encode(['inline_keyboard' => $keyboard]),
             ]);
@@ -1105,13 +1050,11 @@ function deletserves_Sa($chat_id, $pdo)
             return true;
         }
 
-        
-        $text  = "📂 <b>حذف سرویس‌های اصلی</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "👇 روی دکمه <b>🗑 حذف</b> کنار هر سرویس بزنید:\n\n";
-        $text .= "📊 تعداد سرویس‌ها: <b>" . count($services) . "</b>";
+        $text  = "📂 <b>حذف سرویس</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "👇 دکمه <b>🗑 حذف</b> کنار هر مورد را بزنید:\n\n";
+        $text .= "🔢 تعداد سرویس‌ها: <b>" . count($services) . "</b>";
 
-        
         $keyboard = [];
 
         foreach ($services as $service) {
@@ -1130,12 +1073,10 @@ function deletserves_Sa($chat_id, $pdo)
             ];
         }
 
-        
         $keyboard[] = [
-            ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+            ['text' => "⬅️ برگشت", 'callback_data' => "back"],
         ];
 
-        
         bot('sendMessage', [
             'chat_id'      => $chat_id,
             'text'         => $text,
@@ -1152,7 +1093,7 @@ function deletserves_Sa($chat_id, $pdo)
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1164,7 +1105,7 @@ function addservies_Sf($chat_id, $pdo, $reply_kb_options_back){
 try {
         $result = bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ نام سرویس را وارد کنید",
+            'text'         => "🏷 نام سرویس را ارسال کنید:",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options_back),
         ]);
@@ -1187,7 +1128,7 @@ try {
         error_log("addservies_Sa Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1201,13 +1142,11 @@ try {
         if ($text === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ نام سرویس نمی‌تواند خالی باشد.",
+                'text'       => "⚠️ نام سرویس نباید خالی باشد. دوباره ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
-
-
 
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `name` = :name LIMIT 1");
         $stmt->execute(['name' => $text]);
@@ -1216,7 +1155,7 @@ try {
         if ($settings === false) {
             $uid = uniqid();
 
-            $sqlInsert = "INSERT INTO `servicesF` (`id`, `name`, `desciption`, `lowest`, `most`, `coin`, `InitialValue`, `OriginalProduct`, `servisId`, `ProductId`) 
+            $sqlInsert = "INSERT INTO `servicesF` (`id`, `name`, `desciption`, `lowest`, `most`, `coin`, `InitialValue`, `OriginalProduct`, `servisId`, `ProductId`)
                           VALUES (:id, :names, 'none', 'none', 'none', 'none', 'none', 'none', 'none', 'none')";
             $stmtInsert = $pdo->prepare($sqlInsert);
             $ok = $stmtInsert->execute([
@@ -1228,14 +1167,14 @@ try {
                 error_log("addservies_Sa_name: insert failed for chat_id=$chat_id, name=$text");
                 bot('sendMessage', [
                     'chat_id' => $chat_id,
-                    'text'    => "❌ خطا در ذخیره سرویس، لطفا دوباره تلاش کنید.",
+                    'text'    => "⚠️ ذخیره سرویس انجام نشد. لطفاً دوباره تلاش کنید.",
                 ]);
                 return false;
             }
 
             $send = bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "✅ توضیحات سرویس را وارد کنید",
+                'text'       => "📝 توضیحات سرویس را ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
 
@@ -1259,7 +1198,7 @@ try {
         } else {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "✅ این نام سرویس قبلا ثبت شده",
+                'text'       => "⚠️ این نام قبلاً ثبت شده است. نام دیگری انتخاب کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1268,7 +1207,7 @@ try {
         error_log("addservies_Sa_name Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1276,14 +1215,13 @@ try {
 
 function addservies_Sf_name_end($chat_id, $pdo, $text, $reply_kb_options_back,$id_step){
 
-
 try {
         $text = trim($text);
 
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1299,7 +1237,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره توضیحات، لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره توضیحات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1313,7 +1251,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ حداکثر سفارش را وارد کنید",
+            'text'         => "⬆️ بیشترین تعداد سفارش را (فقط عدد) ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1322,7 +1260,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1336,7 +1274,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1352,7 +1290,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره حداکثر لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره بیشترین تعداد انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1366,7 +1304,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ حداقل سفارش را وارد کنید",
+            'text'         => "⬇️ کمترین تعداد سفارش را (فقط عدد) ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1375,7 +1313,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1389,7 +1327,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1405,7 +1343,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1419,7 +1357,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ مبلغ سفارش را وارد کنید",
+            'text'         => "💵 قیمت سرویس را (به تومان) ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1428,7 +1366,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1442,7 +1380,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1458,7 +1396,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1472,7 +1410,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ مقدار اولیه مبلغ را وارد کنید این مقدار اینطوریه مثلا شما قیمت رو تنظیم کردید 1000 تومان این مقدار یعنی مثلا هر 100 سفارش 1000 تومان",
+            'text'         => "📊 واحد قیمت‌گذاری را ارسال کنید.\n\nمثال: اگر قیمت را 1000 تومان تعیین کرده‌اید و این مقدار را 100 بگذارید، یعنی هر 100 عدد سفارش 1000 تومان محاسبه می‌شود.",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1481,7 +1419,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1495,7 +1433,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1511,7 +1449,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1525,7 +1463,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ نام سرویس اصلی را وارد کنید",
+            'text'         => "🔗 نام سرویس اصلی را ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1534,7 +1472,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1548,7 +1486,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1564,7 +1502,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1578,7 +1516,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ نام سرویس در api را وارد کنید",
+            'text'         => "🔌 شناسه سرویس در پنل (API) را ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1587,7 +1525,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1601,7 +1539,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1617,7 +1555,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -1631,7 +1569,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ پروداکت ایدی را وارد کنید",
+            'text'         => "🆔 شناسه محصول (Product ID) را ارسال کنید:",
             'parse_mode'   => "HTML",
         ]);
 
@@ -1640,7 +1578,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -1653,7 +1591,7 @@ $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'checkA_end' WHERE id = :chat
 
          bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 ایدی عددی را وارد کنید",
+        'text' => "🆔 آیدی عددی کاربر را ارسال کنید:",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
@@ -1663,7 +1601,6 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
     try {
         $text = trim($text);
 
-        
         $text = str_replace(
             ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹',
              '٠','١','٢','٣','٤','٥','٦','٧','٨','٩'],
@@ -1672,11 +1609,10 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
             $text
         );
 
-        
         if (!is_numeric($text) || (int)$text <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ لطفا یک آیدی عددی معتبر وارد کنید.",
+                'text'       => "⚠️ یک آیدی عددی معتبر ارسال کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1684,7 +1620,6 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
 
         $target_id = (int)$text;
 
-        
         $stmt = $pdo->prepare("SELECT `id`, `coin`, `account`, `number` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $target_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -1692,53 +1627,48 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
         if ($user === false) {
             bot('sendMessage', [
                 'chat_id'      => $chat_id,
-                'text'         => "❌ کاربری با این آیدی یافت نشد.",
+                'text'         => "🔍 کاربری با این آیدی پیدا نشد.",
                 'parse_mode'   => "HTML",
             ]);
             return false;
         }
 
-        
         $account = strtolower(trim($user['account'] ?? 'none'));
 
         if ($account === 'ban' || $account === 'banned') {
-            $statusText  = "🚫 <b>وضعیت:</b> بن شده";
-            $banButton   = ['text' => "✅ آن بن کردن", 'callback_data' => "unban_user:" . $target_id];
+            $statusText  = "🚫 <b>وضعیت:</b> مسدود";
+            $banButton   = ['text' => "♻️ رفع مسدودی", 'callback_data' => "unban_user:" . $target_id];
         } else {
-            $statusText  = "✅ <b>وضعیت:</b> آزاد";
-            $banButton   = ['text' => "🚫 بن کردن", 'callback_data' => "ban_user:" . $target_id];
+            $statusText  = "✅ <b>وضعیت:</b> فعال";
+            $banButton   = ['text' => "🚫 مسدود کردن", 'callback_data' => "ban_user:" . $target_id];
         }
 
-        
         $balance = (float)str_replace([',', ' '], '', $user['coin'] ?? '0');
 
-        
-        $textSend  = "👤 <b>اطلاعات کاربر</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
+        $textSend  = "🔎 <b>مشخصات کاربر</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
         $textSend .= "🆔 <b>آیدی:</b> <code>" . $user['id'] . "</code>\n";
         if (!empty($user['number'])) {
-            $textSend .= "📱 <b>شماره:</b> <code>" . htmlspecialchars($user['number']) . "</code>\n";
+            $textSend .= "📱 <b>موبایل:</b> <code>" . htmlspecialchars($user['number']) . "</code>\n";
         }
-        $textSend .= "💰 <b>موجودی:</b> " . number_format($balance) . " تومان\n";
+        $textSend .= "💎 <b>موجودی:</b> " . number_format($balance) . " تومان\n";
         $textSend .= $statusText . "\n\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "👇 یکی از گزینه‌ها را انتخاب کنید:";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "👇 یک گزینه را انتخاب کنید:";
 
-        
         $keyboard = [
             [
                 $banButton,
             ],
             [
-                ['text' => "➕ افزایش موجودی", 'callback_data' => "inc_balance:" . $target_id],
-                ['text' => "➖ کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
+                ['text' => "💎 افزودن موجودی", 'callback_data' => "inc_balance:" . $target_id],
+                ['text' => "🔻 کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
             ],
             [
-                ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                ['text' => "⬅️ برگشت", 'callback_data' => "back"],
             ]
         ];
 
-        
         bot('sendMessage', [
             'chat_id'      => $chat_id,
             'text'         => $textSend,
@@ -1748,7 +1678,7 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
 
         bot('sendMessage',[
         'chat_id' => $chat_id,
-        'text' => "📝 انجام شد",
+        'text' => "✅ با موفقیت انجام شد.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode($reply_kb_options_panel),
     ]);
@@ -1761,7 +1691,7 @@ function checkA_end($chat_id, $pdo, $text, $reply_kb_options_panel)
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1777,13 +1707,12 @@ function ban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
         if ($target_id <= 0) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ آیدی نامعتبر است.",
+                'text'              => "⚠️ آیدی نامعتبر است.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT `id`, `account` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $target_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -1791,44 +1720,41 @@ function ban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
         if ($user === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ کاربری با این آیدی یافت نشد.",
+                'text'              => "🔍 کاربری با این آیدی پیدا نشد.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `account` = 'ban' WHERE `id` = :id LIMIT 1");
         $ok   = $stmt->execute(['id' => $target_id]);
 
         if (!$ok) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ خطا در بن کردن کاربر.",
+                'text'              => "⚠️ مسدود کردن کاربر انجام نشد.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "🚫 کاربر بن شد.",
+            'text'              => "🚫 کاربر مسدود شد.",
             'show_alert'        => false,
         ]);
 
-        
         if (!empty($message_id2)) {
             $keyboard = [
                 [
-                    ['text' => "✅ آن بن کردن", 'callback_data' => "unban_user:" . $target_id],
+                    ['text' => "♻️ رفع مسدودی", 'callback_data' => "unban_user:" . $target_id],
                 ],
                 [
-                    ['text' => "➕ افزایش موجودی", 'callback_data' => "inc_balance:" . $target_id],
-                    ['text' => "➖ کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
+                    ['text' => "💎 افزودن موجودی", 'callback_data' => "inc_balance:" . $target_id],
+                    ['text' => "🔻 کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
                 ],
                 [
-                    ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                    ['text' => "⬅️ برگشت", 'callback_data' => "back"],
                 ]
             ];
 
@@ -1848,7 +1774,7 @@ function ban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
 
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "❌ خطایی رخ داد.",
+            'text'              => "⚠️ مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
             'show_alert'        => true,
         ]);
 
@@ -1863,13 +1789,12 @@ function unban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
         if ($target_id <= 0) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ آیدی نامعتبر است.",
+                'text'              => "⚠️ آیدی نامعتبر است.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT `id`, `account` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $target_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -1877,44 +1802,41 @@ function unban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
         if ($user === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ کاربری با این آیدی یافت نشد.",
+                'text'              => "🔍 کاربری با این آیدی پیدا نشد.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `account` = 'none' WHERE `id` = :id LIMIT 1");
         $ok   = $stmt->execute(['id' => $target_id]);
 
         if (!$ok) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ خطا در آن بن کردن کاربر.",
+                'text'              => "⚠️ رفع مسدودی انجام نشد.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✅ کاربر آن بن شد.",
+            'text'              => "♻️ مسدودیت کاربر برداشته شد.",
             'show_alert'        => false,
         ]);
 
-        
         if (!empty($message_id2)) {
             $keyboard = [
                 [
-                    ['text' => "🚫 بن کردن", 'callback_data' => "ban_user:" . $target_id],
+                    ['text' => "🚫 مسدود کردن", 'callback_data' => "ban_user:" . $target_id],
                 ],
                 [
-                    ['text' => "➕ افزایش موجودی", 'callback_data' => "inc_balance:" . $target_id],
-                    ['text' => "➖ کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
+                    ['text' => "💎 افزودن موجودی", 'callback_data' => "inc_balance:" . $target_id],
+                    ['text' => "🔻 کاهش موجودی",  'callback_data' => "dec_balance:" . $target_id],
                 ],
                 [
-                    ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                    ['text' => "⬅️ برگشت", 'callback_data' => "back"],
                 ]
             ];
 
@@ -1934,14 +1856,13 @@ function unban_user($chat_id, $pdo, $id_data, $message_id2, $callback_query_id)
 
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "❌ خطایی رخ داد.",
+            'text'              => "⚠️ مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
             'show_alert'        => true,
         ]);
 
         return false;
     }
 }
-
 
 function inc_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
 {
@@ -1951,7 +1872,7 @@ function inc_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
         if ($target_id <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی نامعتبر است.",
+                'text'       => "⚠️ آیدی نامعتبر است.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -1979,7 +1900,6 @@ function inc_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
     }
 }
 
-
 function dec_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
 {
     try {
@@ -1988,7 +1908,7 @@ function dec_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
         if ($target_id <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی نامعتبر است.",
+                'text'       => "⚠️ آیدی نامعتبر است.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2016,11 +1936,10 @@ function dec_balance($chat_id, $pdo, $id_data, $reply_kb_options_back)
     }
 }
 
-
 function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_step)
 {
     try {
-        
+
         $text = trim($text);
         $text = str_replace(
             ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹',
@@ -2030,14 +1949,12 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
             $text
         );
 
-        
         $text = str_replace([',', ' ', '،'], '', $text);
 
-        
         if (!is_numeric($text) || (float)$text <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ لطفا یک عدد معتبر وارد کنید.",
+                'text'       => "⚠️ یک عدد معتبر ارسال کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2045,20 +1962,18 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
 
         $amount = (float)$text;
 
-        
         $target_id = (int)$id_step;
 
         if ($target_id <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی هدف نامعتبر است، لطفا دوباره شروع کنید.",
+                'text'       => "⚠️ آیدی هدف نامعتبر است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT `id`, `coin` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $target_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -2066,18 +1981,16 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
         if ($user === false) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ کاربری با آیدی <code>" . $target_id . "</code> یافت نشد.",
+                'text'       => "🔍 کاربری با آیدی <code>" . $target_id . "</code> پیدا نشد.",
                 'parse_mode' => "HTML",
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $currentBalance = (float)str_replace([',', ' '], '', $user['coin'] ?? '0');
         $newBalance     = $currentBalance + $amount;
 
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `coin` = :coin WHERE `id` = :id LIMIT 1");
         $ok   = $stmt->execute([
             'coin' => (string)$newBalance,
@@ -2087,22 +2000,20 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
         if (!$ok) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ خطا در ذخیره موجودی.",
+                'text'       => "⚠️ ذخیره موجودی انجام نشد.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         reset_user_step($pdo, $chat_id);
 
-        
-        $textSend  = "✅ <b>موجودی افزایش یافت</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "👤 <b>آیدی کاربر:</b> <code>" . $target_id . "</code>\n";
-        $textSend .= "➕ <b>مبلغ افزوده:</b> " . number_format($amount) . " تومان\n";
-        $textSend .= "💰 <b>موجودی قبلی:</b> " . number_format($currentBalance) . " تومان\n";
-        $textSend .= "💳 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان";
+        $textSend  = "✅ <b>موجودی کاربر افزایش یافت</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🆔 <b>آیدی کاربر:</b> <code>" . $target_id . "</code>\n";
+        $textSend .= "💎 <b>مبلغ افزوده‌شده:</b> " . number_format($amount) . " تومان\n";
+        $textSend .= "🪙 <b>موجودی قبلی:</b> " . number_format($currentBalance) . " تومان\n";
+        $textSend .= "💎 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان";
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
@@ -2120,7 +2031,7 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -2128,11 +2039,10 @@ function inc_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
     }
 }
 
-
 function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_step)
 {
     try {
-        
+
         $text = trim($text);
         $text = str_replace(
             ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹',
@@ -2142,14 +2052,12 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
             $text
         );
 
-        
         $text = str_replace([',', ' ', '،'], '', $text);
 
-        
         if (!is_numeric($text) || (float)$text <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ لطفا یک عدد معتبر وارد کنید.",
+                'text'       => "⚠️ یک عدد معتبر ارسال کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2157,20 +2065,18 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
 
         $amount = (float)$text;
 
-        
         $target_id = (int)$id_step;
 
         if ($target_id <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی هدف نامعتبر است، لطفا دوباره شروع کنید.",
+                'text'       => "⚠️ آیدی هدف نامعتبر است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT `id`, `coin` FROM `users` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $target_id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -2178,24 +2084,22 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
         if ($user === false) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ کاربری با آیدی <code>" . $target_id . "</code> یافت نشد.",
+                'text'       => "🔍 کاربری با آیدی <code>" . $target_id . "</code> پیدا نشد.",
                 'parse_mode' => "HTML",
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $currentBalance = (float)str_replace([',', ' '], '', $user['coin'] ?? '0');
 
-        
         if ($amount > $currentBalance) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ <b>مبلغ کسر بیشتر از موجودی کاربر است!</b>\n\n"
-                              . "💰 موجودی فعلی: <b>" . number_format($currentBalance) . "</b> تومان\n"
-                              . "➖ مبلغ درخواستی: <b>" . number_format($amount) . "</b> تومان\n\n"
-                              . "✏️ لطفا مبلغ کمتری وارد کنید:",
+                'text'       => "⚠️ <b>مبلغ کسر از موجودی کاربر بیشتر است!</b>\n\n"
+                              . "💎 موجودی فعلی: <b>" . number_format($currentBalance) . "</b> تومان\n"
+                              . "🔻 مبلغ درخواستی: <b>" . number_format($amount) . "</b> تومان\n\n"
+                              . "✍️ لطفاً مبلغ کمتری ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2203,7 +2107,6 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
 
         $newBalance = $currentBalance - $amount;
 
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `coin` = :coin WHERE `id` = :id LIMIT 1");
         $ok   = $stmt->execute([
             'coin' => (string)$newBalance,
@@ -2213,22 +2116,20 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
         if (!$ok) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ خطا در ذخیره موجودی.",
+                'text'       => "⚠️ ذخیره موجودی انجام نشد.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         reset_user_step($pdo, $chat_id);
 
-        
-        $textSend  = "✅ <b>موجودی کاهش یافت</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "👤 <b>آیدی کاربر:</b> <code>" . $target_id . "</code>\n";
-        $textSend .= "➖ <b>مبلغ کسر شده:</b> " . number_format($amount) . " تومان\n";
-        $textSend .= "💰 <b>موجودی قبلی:</b> " . number_format($currentBalance) . " تومان\n";
-        $textSend .= "💳 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان";
+        $textSend  = "✅ <b>موجودی کاربر کاهش یافت</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🆔 <b>آیدی کاربر:</b> <code>" . $target_id . "</code>\n";
+        $textSend .= "🔻 <b>مبلغ کسرشده:</b> " . number_format($amount) . " تومان\n";
+        $textSend .= "🪙 <b>موجودی قبلی:</b> " . number_format($currentBalance) . " تومان\n";
+        $textSend .= "💎 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان";
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
@@ -2246,15 +2147,13 @@ function dec_balance_end($chat_id, $pdo, $text, $reply_kb_options_panel, $id_ste
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
         return false;
     }
 }
-
-
 
 function addservies_Sf_ProductId($chat_id, $pdo, $text, $reply_kb_options_panel,$id_step){
 
@@ -2264,7 +2163,7 @@ try {
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2280,7 +2179,7 @@ try {
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره مبلغ لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره اطلاعات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -2294,7 +2193,7 @@ try {
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ سرویس اضافه شد",
+            'text'         => "✅ سرویس با موفقیت اضافه شد.",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options_panel),
         ]);
@@ -2304,7 +2203,7 @@ try {
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -2314,7 +2213,7 @@ function addservies_Sa($chat_id, $pdo, $reply_kb_options_back)
     try {
         $result = bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ نام سرویس را وارد کنید",
+            'text'         => "🏷 نام سرویس را ارسال کنید:",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options_back),
         ]);
@@ -2337,7 +2236,7 @@ function addservies_Sa($chat_id, $pdo, $reply_kb_options_back)
         error_log("addservies_Sa Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -2351,7 +2250,7 @@ function addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back)
         if ($text === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ نام سرویس نمی‌تواند خالی باشد.",
+                'text'       => "⚠️ نام سرویس نباید خالی باشد. دوباره ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2364,7 +2263,7 @@ function addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back)
         if ($settings === false) {
             $uid = uniqid();
 
-            $sqlInsert = "INSERT INTO `servicesA` (`id`, `name`, `desciption`) 
+            $sqlInsert = "INSERT INTO `servicesA` (`id`, `name`, `desciption`)
                           VALUES (:id, :name, 'none')";
             $stmtInsert = $pdo->prepare($sqlInsert);
             $ok = $stmtInsert->execute([
@@ -2376,14 +2275,14 @@ function addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back)
                 error_log("addservies_Sa_name: insert failed for chat_id=$chat_id, name=$text");
                 bot('sendMessage', [
                     'chat_id' => $chat_id,
-                    'text'    => "❌ خطا در ذخیره سرویس، لطفا دوباره تلاش کنید.",
+                    'text'    => "⚠️ ذخیره سرویس انجام نشد. لطفاً دوباره تلاش کنید.",
                 ]);
                 return false;
             }
 
             $send = bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "✅ توضیحات سرویس را وارد کنید",
+                'text'       => "📝 توضیحات سرویس را ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
 
@@ -2407,7 +2306,7 @@ function addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back)
         } else {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "✅ این نام سرویس قبلا ثبت شده",
+                'text'       => "⚠️ این نام قبلاً ثبت شده است. نام دیگری انتخاب کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2416,7 +2315,7 @@ function addservies_Sa_name($chat_id, $pdo, $text, $reply_kb_options_back)
         error_log("addservies_Sa_name Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }
@@ -2430,7 +2329,7 @@ function addservies_Sa_name_end($chat_id, $pdo, $text, $reply_kb_options_panel, 
         if ($text === '' || $id_step === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ اطلاعات ناقص است، لطفا دوباره تلاش کنید.",
+                'text'       => "⚠️ اطلاعات ناقص است. لطفاً از ابتدا شروع کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -2446,7 +2345,7 @@ function addservies_Sa_name_end($chat_id, $pdo, $text, $reply_kb_options_panel, 
             error_log("addservies_Sa_name_end: update description failed for id=$id_step");
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ خطا در ذخیره توضیحات، لطفا دوباره تلاش کنید.",
+                'text'    => "⚠️ ذخیره توضیحات انجام نشد. لطفاً دوباره تلاش کنید.",
             ]);
             return false;
         }
@@ -2460,7 +2359,7 @@ function addservies_Sa_name_end($chat_id, $pdo, $text, $reply_kb_options_panel, 
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ سرویس با موفقیت اضافه شد",
+            'text'         => "✅ سرویس با موفقیت اضافه شد.",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options_panel),
         ]);
@@ -2470,7 +2369,7 @@ function addservies_Sa_name_end($chat_id, $pdo, $text, $reply_kb_options_panel, 
         error_log("addservies_Sa_name_end Exception: " . $e->getMessage());
         bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text'    => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'    => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
         ]);
         return false;
     }

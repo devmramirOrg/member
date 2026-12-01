@@ -19,18 +19,17 @@ function show_menu($chat_id, $reply_kb_options, $start) {
 function account_user($chat_id, $pdo, $message_id2, $callback_query_id) {
 
     try {
-        
+
         $tableCheck = $pdo->query("SHOW TABLES LIKE 'users'");
         if ($tableCheck->rowCount() == 0) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "✏️ خطا: جدول کاربران یافت نشد.",
+                'text'              => "⚠️ اطلاعات کاربران در دسترس نیست. لطفاً به پشتیبانی اطلاع دهید.",
                 'show_alert'        => false
             ]);
-            return; 
+            return;
         }
 
-        
         $sql = "SELECT * FROM `users` WHERE `id` = :chat_id LIMIT 1";
         $stmt = $pdo->prepare($sql);
         $stmt->execute([':chat_id' => $chat_id]);
@@ -39,32 +38,31 @@ function account_user($chat_id, $pdo, $message_id2, $callback_query_id) {
         if (!$restexts) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "✏️ اطلاعاتی یافت نشد.",
+                'text'              => "🔍 هنوز اطلاعاتی برای حساب شما ثبت نشده است.",
                 'show_alert'        => false
             ]);
-            return; 
+            return;
         }
 
-        
         $time    = !empty($restexts['time'])    ? $restexts['time']    : '—';
         $number  = !empty($restexts['number'])  ? $restexts['number']  : 'ثبت نشده';
         $coin    = !empty($restexts['coin'])    ? $restexts['coin']    : '0';
         $account = !empty($restexts['account']) ? $restexts['account'] : '—';
         $date    = !empty($restexts['date'])    ? $restexts['date']    : '—';
 
-        $text  = "👤 <b>اطلاعات حساب کاربری</b>\n";
+        $text  = "🪪 <b>پروفایل من</b>\n";
         $text .= "━━━━━━━━━━━━━━━━━━\n";
-        $text .= "🆔 <b>شناسه کاربری:</b> <code>{$chat_id}</code>\n";
-        $text .= "📌 <b>وضعیت حساب:</b> <code>{$account}</code>\n";
-        $text .= "📱 <b>شماره موبایل:</b> <code>{$number}</code>\n";
-        $text .= "💰 <b>موجودی:</b> <code>{$coin}</code>\n";
-        $text .= "🕐 <b>زمان:</b> <code>{$time}</code>\n";
-        $text .= "📅 <b>تاریخ:</b> <code>{$date}</code>\n";
+        $text .= "🆔 <b>شناسه:</b> <code>{$chat_id}</code>\n";
+        $text .= "🔖 <b>وضعیت حساب:</b> <code>{$account}</code>\n";
+        $text .= "📱 <b>موبایل:</b> <code>{$number}</code>\n";
+        $text .= "💎 <b>موجودی کیف پول:</b> <code>{$coin}</code> تومان\n";
+        $text .= "🕐 <b>ساعت ثبت‌نام:</b> <code>{$time}</code>\n";
+        $text .= "📅 <b>تاریخ ثبت‌نام:</b> <code>{$date}</code>\n";
         $text .= "━━━━━━━━━━━━━━━━━━";
 
         $inline_keyboard = [
             [
-                ['text' => '🔙 بازگشت', 'callback_data' => 'back']
+                ['text' => '⬅️ برگشت', 'callback_data' => 'back']
             ]
         ];
 
@@ -80,14 +78,14 @@ function account_user($chat_id, $pdo, $message_id2, $callback_query_id) {
         error_log("خطای دیتابیس در account_user: " . $e->getMessage());
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خطا در عملیات دیتابیس.",
+            'text'              => "⚠️ ارتباط با پایگاه داده برقرار نشد. لطفاً دوباره تلاش کنید.",
             'show_alert'        => false
         ]);
     } catch (Exception $e) {
         error_log("خطای کلی در account_user: " . $e->getMessage());
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خطا در عملیات.",
+            'text'              => "⚠️ عملیات انجام نشد. لطفاً دوباره تلاش کنید.",
             'show_alert'        => false
         ]);
     }
@@ -114,7 +112,7 @@ function delete_service_A($chat_id, $pdo, $id_data,$message_id2,$callback_query_
 
  bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => 'fffff',
+            'text' => "🗑 این سرویس حذف شد.",
             'parse_mode' => 'Markdown',
         ]);
 }
@@ -122,7 +120,7 @@ function delete_service_A($chat_id, $pdo, $id_data,$message_id2,$callback_query_
 function delete_service_F($chat_id, $pdo, $id_data,$message_id2,$callback_query_id){
      bot('sendMessage', [
             'chat_id' => $chat_id,
-            'text' => 'ggggg',
+            'text' => "🗑 این سرویس حذف شد.",
             'parse_mode' => 'Markdown',
         ]);
 }
@@ -146,7 +144,7 @@ if ($support_setting == "on"){
 } else {
 bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ پشتیبانی خاموش استب.",
+            'text'              => "🛑 پشتیبانی در حال حاضر غیرفعال است. لطفاً بعداً مراجعه کنید.",
             'show_alert'        => false
         ]);
 }
@@ -161,12 +159,12 @@ bot('forwardMessage', [
 
     bot('sendMessage', [
         'chat_id' => $admin,
-        'text' => "👤 اطلاعات کاربر :\n\n👤 ایدی عددی : <code>$chat_id</code>\n\nجهت جواب دادن به کاربر از دکمه شیشه ای زیر استفاده کنید",
+        'text' => "📩 <b>پیام جدید از کاربر</b>\n" . "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n" . "🆔 شناسه کاربر: <code>$chat_id</code>\n\n" . "👇 برای پاسخ‌دادن، دکمه زیر را بزنید.",
         'parse_mode' => "HTML",
         'reply_markup' => json_encode([
             'inline_keyboard' => [
                 [
-                    ['text' => "📩 جواب", 'callback_data' => "sendmessagetouser:$chat_id"]
+                    ['text' => "↩️ پاسخ به کاربر", 'callback_data' => "sendmessagetouser:$chat_id"]
                 ]
             ]
         ])
@@ -174,7 +172,7 @@ bot('forwardMessage', [
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "📬 پیام شما با موفقیت ارسال شد.",
+        'text' => "✅ پیام شما برای پشتیبانی ارسال شد. به‌زودی پاسخ می‌گیرید.",
         'reply_markup' => json_encode($reply_kb_options),
     ]);
 
@@ -189,7 +187,7 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
     if ($shop_setting == "off") {
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خرید توسط ادمین خاموش میباشد.",
+            'text'              => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'show_alert'        => false
         ]);
         return false;
@@ -201,8 +199,8 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
         $services = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (empty($services)) {
-            $text = "🛒 <b>فروشگاه</b>\n\n"
-                  . "❌ در حال حاضر هیچ سرویسی برای فروش موجود نیست.";
+            $text = "🛍 <b>فروشگاه خدمات</b>\n\n"
+                  . "😕 فعلاً سرویسی برای فروش موجود نیست. بعداً سر بزنید.";
 
             if (!empty($message_id2)) {
                 bot('editMessageText', [
@@ -234,7 +232,7 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
         foreach ($services as $service) {
             $keyboard[] = [
                 [
-                    'text'          => "🛍 " . $service['name'],
+                    'text'          => "✨ " . $service['name'],
                     'callback_data' => "shop_service:" . $service['id'],
                 ]
             ];
@@ -242,13 +240,13 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
 
         $keyboard[] = [
             [
-                'text'          => "🔙 بازگشت",
+                'text'          => "⬅️ برگشت",
                 'callback_data' => "back",
             ]
         ];
 
         $text = "🛒 <b>فروشگاه</b>\n\n"
-              . "👇 یکی از سرویس‌های زیر را انتخاب کنید:";
+              . "👇 سرویس مورد نظرتان را انتخاب کنید:";
 
         $reply_markup = json_encode([
             'inline_keyboard' => $keyboard
@@ -293,7 +291,7 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -303,24 +301,22 @@ function shop_user($chat_id, $reply_kb_options, $message_id2, $callback_query_id
 
 function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id,$shop_setting)
 {
-  
 
     if (isset($shop_setting) && $shop_setting == "off") {
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خرید توسط ادمین خاموش میباشد.",
+            'text'              => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'show_alert'        => false
         ]);
         return false;
     }
 
     try {
-        
+
         $stmt = $pdo->prepare("SELECT `id`, `name`, `desciption` FROM `servicesA` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $id_data]);
         $mainService = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        
         if ($mainService === false) {
             $text = "🛒 <b>فروشگاه</b>\n\n"
                   . "❌ سرویس مورد نظر یافت نشد.";
@@ -350,7 +346,6 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
 
         $mainName = $mainService['name'];
 
-        
         $stmtF = $pdo->prepare("SELECT `id`, `name`, `desciption`, `lowest`, `most`, `coin`
                                 FROM `servicesF`
                                 WHERE `OriginalProduct` = :main_name
@@ -358,8 +353,7 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
         $stmtF->execute(['main_name' => $mainName]);
         $subServices = $stmtF->fetchAll(PDO::FETCH_ASSOC);
 
-        
-        $text  = "🛒 <b>" . htmlspecialchars($mainName) . "</b>\n";
+        $text  = "🗂 <b>" . htmlspecialchars($mainName) . "</b>\n";
 
         if (!empty($mainService['desciption']) && $mainService['desciption'] !== 'none') {
             $text .= "📄 " . htmlspecialchars($mainService['desciption']) . "\n";
@@ -367,28 +361,26 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
 
         $text .= "\n";
 
-        
         $keyboard = [];
 
         if (empty($subServices)) {
-            $text .= "❌ در حال حاضر هیچ سرویسی برای این دسته موجود نیست.";
+            $text .= "😕 فعلاً سرویسی در این دسته وجود ندارد.";
         } else {
-            $text .= "👇 یکی از سرویس‌های زیر را انتخاب کنید:";
+            $text .= "👇 سرویس مورد نظرتان را انتخاب کنید:";
 
             foreach ($subServices as $sub) {
                 $keyboard[] = [
                     [
-                        'text'          => "🛍 " . $sub['name'],
+                        'text'          => "✨ " . $sub['name'],
                         'callback_data' => "shop_service_item:" . $sub['id'],
                     ]
                 ];
             }
         }
 
-        
         $keyboard[] = [
             [
-                'text'          => "🔙 بازگشت",
+                'text'          => "⬅️ برگشت",
                 'callback_data' => "shop_user",
             ]
         ];
@@ -397,7 +389,6 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             'inline_keyboard' => $keyboard
         ]);
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -424,7 +415,6 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             ]);
         }
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
@@ -438,7 +428,7 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -448,18 +438,18 @@ function shop_service($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
 
 function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $shop_setting)
 {
-    
+
     if ($shop_setting == "off") {
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خرید توسط ادمین خاموش میباشد.",
+            'text'              => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'show_alert'        => false
         ]);
         return false;
     }
 
     try {
-        
+
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $id_data]);
         $service = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -467,16 +457,15 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
         if ($service === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ سرویس یافت نشد.",
+                'text'              => "🔍 این سرویس پیدا نشد یا حذف شده است.",
                 'show_alert'        => true,
             ]);
 
-            
-            $text = "🛒 <b>فروشگاه</b>\n\n❌ سرویس مورد نظر یافت نشد.";
+            $text = "🛍 <b>فروشگاه خدمات</b>\n\n🔍 این سرویس پیدا نشد یا حذف شده است.";
 
             $keyboard = [
                 [
-                    ['text' => "🔙 بازگشت", 'callback_data' => "shop_user"],
+                    ['text' => "⬅️ برگشت", 'callback_data' => "shop_user"],
                 ]
             ];
 
@@ -500,46 +489,44 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
             return false;
         }
 
-        
-        $text  = "🛍 <b>اطلاعات سرویس</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
+        $text  = "📦 <b>مشخصات سرویس</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
 
-        $text .= "📌 <b>نام سرویس:</b> " . htmlspecialchars($service['name'] ?? '-') . "\n";
+        $text .= "🏷 <b>نام:</b> " . htmlspecialchars($service['name'] ?? '-') . "\n";
 
         if (!empty($service['desciption']) && $service['desciption'] !== 'none') {
             $text .= "📝 <b>توضیحات:</b> " . htmlspecialchars($service['desciption']) . "\n";
         }
 
         if (!empty($service['lowest']) && $service['lowest'] !== 'none') {
-            $text .= "⬇️ <b>حداقل سفارش:</b> " . htmlspecialchars($service['lowest']) . "\n";
+            $text .= "⬇️ <b>کمترین سفارش:</b> " . htmlspecialchars($service['lowest']) . "\n";
         }
 
         if (!empty($service['most']) && $service['most'] !== 'none') {
-            $text .= "⬆️ <b>حداکثر سفارش:</b> " . htmlspecialchars($service['most']) . "\n";
+            $text .= "⬆️ <b>بیشترین سفارش:</b> " . htmlspecialchars($service['most']) . "\n";
         }
 
         if (!empty($service['coin']) && $service['coin'] !== 'none') {
-            $text .= "💰 <b>قیمت:</b> " . htmlspecialchars($service['coin']) . " تومان\n";
+            $text .= "💵 <b>قیمت:</b> " . htmlspecialchars($service['coin']) . " تومان\n";
         }
 
         if (!empty($service['InitialValue']) && $service['InitialValue'] !== 'none') {
-            $text .= "📊 <b>مقدار اولیه:</b> " . htmlspecialchars($service['InitialValue']) . "\n";
+            $text .= "📊 <b>واحد قیمت‌گذاری:</b> " . htmlspecialchars($service['InitialValue']) . "\n";
         }
 
-        $text .= "\n➖➖➖➖➖➖➖➖➖➖\n";
-        $text .= "👇 برای خرید روی دکمه زیر بزنید:";
+        $text .= "\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n";
+        $text .= "👇 برای سفارش، دکمه زیر را بزنید:";
 
-        
         $keyboard = [
             [
                 [
-                    'text'          => "🛒 خرید",
+                    'text'          => "🛒 سفارش این سرویس",
                     'callback_data' => "shop_buy:" . $service['id'],
                 ]
             ],
             [
                 [
-                    'text'          => "🔙 بازگشت",
+                    'text'          => "⬅️ برگشت",
                     'callback_data' => "shop_user",
                 ]
             ]
@@ -549,7 +536,6 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
             'inline_keyboard' => $keyboard
         ]);
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -576,7 +562,6 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
             ]);
         }
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
@@ -590,7 +575,7 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -598,21 +583,20 @@ function shop_service_item($chat_id, $pdo, $id_data, $message_id2, $callback_que
     }
 }
 
-
 function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $shop_setting)
 {
-    
+
     if ($shop_setting == "off") {
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خرید توسط ادمین خاموش میباشد.",
+            'text'              => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'show_alert'        => false
         ]);
         return false;
     }
 
     try {
-        
+
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $id_data]);
         $service = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -620,35 +604,33 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
         if ($service === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ سرویس یافت نشد.",
+                'text'              => "🔍 این سرویس پیدا نشد یا حذف شده است.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
-        $text  = "🛒 <b>خرید سرویس</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "📌 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n\n";
+        $text  = "🛒 <b>ثبت سفارش</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "🏷 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n\n";
 
         if (!empty($service['lowest']) && $service['lowest'] !== 'none') {
-            $text .= "⬇️ <b>حداقل:</b> " . htmlspecialchars($service['lowest']) . "\n";
+            $text .= "⬇️ <b>کمترین تعداد:</b> " . htmlspecialchars($service['lowest']) . "\n";
         }
         if (!empty($service['most']) && $service['most'] !== 'none') {
-            $text .= "⬆️ <b>حداکثر:</b> " . htmlspecialchars($service['most']) . "\n";
+            $text .= "⬆️ <b>بیشترین تعداد:</b> " . htmlspecialchars($service['most']) . "\n";
         }
         if (!empty($service['coin']) && $service['coin'] !== 'none') {
-            $text .= "💰 <b>قیمت:</b> " . htmlspecialchars($service['coin']) . " تومان\n";
+            $text .= "💵 <b>قیمت:</b> " . htmlspecialchars($service['coin']) . " تومان\n";
         }
 
-        $text .= "\n➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "✏️ لطفا <b>تعداد</b> مورد نظر خود را وارد کنید:";
+        $text .= "\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "🔢 لطفاً <b>تعداد</b> مورد نظرتان را (فقط عدد) ارسال کنید:";
 
-        
         $keyboard = [
             [
                 [
-                    'text'          => "🔙 بازگشت",
+                    'text'          => "⬅️ برگشت",
                     'callback_data' => "shop_service_item:" . $service['id'],
                 ]
             ]
@@ -658,7 +640,6 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
             'inline_keyboard' => $keyboard
         ]);
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -685,8 +666,6 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
             ]);
         }
 
-        
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `step` = :step WHERE `id` = :chat_id LIMIT 1");
         $ok   = $stmt->execute([
             'step'    => "shop_buy_count," . $service['id'],
@@ -697,7 +676,6 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
             error_log("shop_buy: failed to update step for chat_id=$chat_id");
         }
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
@@ -711,7 +689,7 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -721,11 +699,11 @@ function shop_buy($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $s
 
 function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
 {
-    
+
     if ($shop_setting == "off") {
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خرید توسط ادمین خاموش میباشد.",
+            'text'       => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'parse_mode' => "HTML",
         ]);
         return false;
@@ -734,7 +712,6 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
     try {
         $text = trim($text);
 
-        
         $text = str_replace(
             ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹',
              '٠','١','٢','٣','٤','٥','٦','٧','٨','٩'],
@@ -743,14 +720,12 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
             $text
         );
 
-        
         $text = str_replace([',', ' ', '،'], '', $text);
 
-        
         if (!is_numeric($text) || (int)$text <= 0) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ لطفا فقط یک عدد معتبر وارد کنید.",
+                'text'       => "⚠️ فقط یک عدد معتبر ارسال کنید. (مثال: 1000)",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -758,7 +733,6 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
 
         $count = (int)$text;
 
-        
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $id_step]);
         $service = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -766,20 +740,19 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
         if ($service === false) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ سرویس یافت نشد.",
+                'text'       => "🔍 این سرویس پیدا نشد یا حذف شده است.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $lowest = (isset($service['lowest']) && is_numeric($service['lowest'])) ? (int)$service['lowest'] : 0;
         $most   = (isset($service['most'])   && is_numeric($service['most']))   ? (int)$service['most']   : 0;
 
         if ($lowest > 0 && $count < $lowest) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ حداقل سفارش <b>{$lowest}</b> عدد میباشد.",
+                'text'       => "⚠️ کمترین تعداد سفارش <b>{$lowest}</b> عدد است. عدد بزرگ‌تری وارد کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
@@ -788,13 +761,12 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
         if ($most > 0 && $count > $most) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ حداکثر سفارش <b>{$most}</b> عدد میباشد.",
+                'text'       => "⚠️ بیشترین تعداد سفارش <b>{$most}</b> عدد است. عدد کوچک‌تری وارد کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $pricePerUnit = 0;
         if (!empty($service['coin']) && is_numeric($service['coin'])) {
             $pricePerUnit = (float)$service['coin'];
@@ -808,7 +780,6 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
         $packages   = (int)ceil($count / $initialValue);
         $totalPrice = $packages * $pricePerUnit;
 
-        
         $stmtUser = $pdo->prepare("SELECT `id`, `coin` FROM `users` WHERE `id` = :chat_id LIMIT 1");
         $stmtUser->execute(['chat_id' => $chat_id]);
         $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
@@ -816,27 +787,25 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
         if ($user === false) {
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ کاربر یافت نشد.",
+                'text'    => "🔍 حساب شما پیدا نشد. لطفاً /start را ارسال کنید.",
             ]);
             return false;
         }
 
-        
         $balance = (float)($user['coin'] ?? 0);
 
         if ($balance < $totalPrice) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ <b>موجودی کافی نیست!</b>\n\n"
+                'text'       => "💎 <b>موجودی کافی نیست</b>\n\n"
                               . "💰 موجودی شما: <b>" . number_format($balance) . "</b> تومان\n"
-                              . "💵 مبلغ مورد نیاز: <b>" . number_format($totalPrice) . "</b> تومان\n\n"
-                              . "لطفا ابتدا حساب خود را شارژ کنید.",
+                              . "💵 مبلغ سفارش: <b>" . number_format($totalPrice) . "</b> تومان\n\n"
+                              . "برای ادامه، ابتدا از منوی اصلی کیف پول را شارژ کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $stepValue = "shop_buy_id,{$service['id']},{$count},{$totalPrice}";
 
         $stmtStep = $pdo->prepare("UPDATE `users` SET `step` = :step WHERE `id` = :chat_id LIMIT 1");
@@ -849,15 +818,14 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
             error_log("shop_buy_count: failed to update step for chat_id=$chat_id");
         }
 
-        
-        $textSend  = "🛒 <b>خلاصه سفارش</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "📌 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
+        $textSend  = "🧾 <b>پیش‌نمایش سفارش</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🏷 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
         $textSend .= "🔢 <b>تعداد:</b> " . $count . "\n";
         $textSend .= "📦 <b>تعداد بسته:</b> " . $packages . " (هر بسته " . $initialValue . " عدد)\n";
-        $textSend .= "💰 <b>مبلغ کل:</b> " . number_format($totalPrice) . " تومان\n\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "✏️ لطفا <b>آیدی (لینک/یوزرنیم)</b> خود را وارد کنید:";
+        $textSend .= "💵 <b>مبلغ کل:</b> " . number_format($totalPrice) . " تومان\n\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🔗 حالا <b>لینک یا آیدی هدف</b> را ارسال کنید:";
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
@@ -877,7 +845,7 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -887,11 +855,11 @@ function shop_buy_count($chat_id, $pdo, $id_step, $text, $shop_setting)
 
 function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, $id_step3)
 {
-    
+
     if ($shop_setting == "off") {
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خرید توسط ادمین خاموش میباشد.",
+            'text'       => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'parse_mode' => "HTML",
         ]);
         return false;
@@ -900,49 +868,42 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
     try {
         $text = trim($text);
 
-        
-
         $service_id = $id_step;
         $count      = $id_step2;
         $totalPrice = $id_step3;
 
-        
         if ($text === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی نمی‌تواند خالی باشد. لطفا دوباره وارد کنید:",
+                'text'       => "⚠️ آیدی نباید خالی باشد. لطفاً دوباره ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $target_id = ltrim($text, '@');
 
-        
         if (!preg_match('/^[a-zA-Z0-9_\-]+$/', $target_id)) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ آیدی وارد شده معتبر نیست.\n"
+                'text'       => "⚠️ آیدی واردشده معتبر نیست.\n"
                               . "فقط حروف انگلیسی، عدد، _ و - مجاز است.\n\n"
-                              . "✏️ لطفا دوباره وارد کنید:",
+                              . "🔁 لطفاً دوباره ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         if (strlen($target_id) < 5 || strlen($target_id) > 32) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ طول آیدی باید بین 5 تا 32 کاراکتر باشد.\n\n"
-                              . "✏️ لطفا دوباره وارد کنید:",
+                'text'       => "⚠️ طول آیدی باید بین ۵ تا ۳۲ کاراکتر باشد.\n\n"
+                              . "🔁 لطفاً دوباره ارسال کنید:",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $service_id]);
         $service = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -950,13 +911,12 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
         if ($service === false) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ سرویس یافت نشد.",
+                'text'       => "🔍 این سرویس پیدا نشد یا حذف شده است.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $stmtUser = $pdo->prepare("SELECT `id`, `coin` FROM `users` WHERE `id` = :chat_id LIMIT 1");
         $stmtUser->execute(['chat_id' => $chat_id]);
         $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
@@ -964,27 +924,25 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
         if ($user === false) {
             bot('sendMessage', [
                 'chat_id' => $chat_id,
-                'text'    => "❌ کاربر یافت نشد.",
+                'text'    => "🔍 حساب شما پیدا نشد. لطفاً /start را ارسال کنید.",
             ]);
             return false;
         }
 
-        
         $balance = (float)($user['coin'] ?? 0);
 
-        
         if ($balance < $totalPrice) {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ <b>موجودی کافی نیست!</b>\n\n"
+                'text'       => "💎 <b>موجودی کافی نیست</b>\n\n"
                               . "💰 موجودی شما: <b>" . number_format($balance) . "</b> تومان\n"
-                              . "💵 مبلغ مورد نیاز: <b>" . number_format($totalPrice) . "</b> تومان",
+                              . "💵 مبلغ سفارش: <b>" . number_format($totalPrice) . "</b> تومان\n\n"
+                              . "برای ادامه، ابتدا کیف پول را شارژ کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $initialValue = 1;
         if (!empty($service['InitialValue']) && is_numeric($service['InitialValue']) && (int)$service['InitialValue'] > 0) {
             $initialValue = (int)$service['InitialValue'];
@@ -992,8 +950,6 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
 
         $packages = (int)ceil($count / $initialValue);
 
-        
-        
         $stepValue = "shop_buy_confirm,{$service['id']},{$count},{$totalPrice},{$target_id}";
 
         $stmtStep = $pdo->prepare("UPDATE `users` SET `step` = :step WHERE `id` = :chat_id LIMIT 1");
@@ -1006,29 +962,28 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
             error_log("shop_buy_id: failed to update step for chat_id=$chat_id");
         }
 
-        
-        $textSend  = "🛒 <b>تایید سفارش</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "📌 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
-        $textSend .= "👤 <b>آیدی هدف:</b> <code>" . htmlspecialchars($target_id) . "</code>\n";
+        $textSend  = "🧾 <b>تأیید نهایی سفارش</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🏷 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
+        $textSend .= "🎯 <b>هدف سفارش:</b> <code>" . htmlspecialchars($target_id) . "</code>\n";
         $textSend .= "🔢 <b>تعداد:</b> " . $count . "\n";
         $textSend .= "📦 <b>تعداد بسته:</b> " . $packages . " (هر بسته " . $initialValue . " عدد)\n";
-        $textSend .= "💰 <b>مبلغ کل:</b> " . number_format($totalPrice) . " تومان\n";
-        $textSend .= "💳 <b>موجودی شما:</b> " . number_format($balance) . " تومان\n";
-        $textSend .= "💵 <b>موجودی بعد از خرید:</b> " . number_format($balance - $totalPrice) . " تومان\n\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "✅ اگه اطلاعات درسته، روی <b>تایید</b> بزن:";
+        $textSend .= "💵 <b>مبلغ کل:</b> " . number_format($totalPrice) . " تومان\n";
+        $textSend .= "💎 <b>موجودی شما:</b> " . number_format($balance) . " تومان\n";
+        $textSend .= "🪙 <b>موجودی پس از سفارش:</b> " . number_format($balance - $totalPrice) . " تومان\n\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "✅ اگر اطلاعات درست است، روی <b>تأیید و پرداخت</b> بزنید:";
 
         $keyboard = [
             [
                 [
-                    'text'          => "✅ تایید و پرداخت",
+                    'text'          => "✅ تأیید و پرداخت",
                     'callback_data' => "shop_confirm:" . $service['id'],
                 ]
             ],
             [
                 [
-                    'text'          => "❌ لغو",
+                    'text'          => "✖️ انصراف",
                     'callback_data' => "shop_cancel",
                 ]
             ]
@@ -1052,7 +1007,7 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد:\n\n<code>" . htmlspecialchars($e->getMessage()) . "</code>",
+            'text'       => "⚠️ خطایی رخ داد:\n\n<code>" . htmlspecialchars($e->getMessage()) . "</code>",
             'parse_mode' => "HTML",
         ]);
 
@@ -1063,23 +1018,20 @@ function shop_buy_id($chat_id, $pdo, $id_step, $text, $shop_setting, $id_step2, 
 function shop_cancel($chat_id, $pdo, $message_id2, $callback_query_id, $reply_kb_options)
 {
     try {
-        
+
         $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
         $stmt->execute(['chat_id' => $chat_id]);
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ سفارش لغو شد.",
+                'text'              => "✖️ سفارش لغو شد.",
                 'show_alert'        => false,
             ]);
         }
 
-        
-        $text = "👤 به پنل کاربری خوش آمدید";
+        $text = "🏠 <b>منوی اصلی</b>\n\n👇 یکی از گزینه‌های زیر را انتخاب کنید:";
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -1089,7 +1041,6 @@ function shop_cancel($chat_id, $pdo, $message_id2, $callback_query_id, $reply_kb
                 'reply_markup' => json_encode($reply_kb_options),
             ]);
 
-            
             if ($result === false) {
                 bot('sendMessage', [
                     'chat_id'      => $chat_id,
@@ -1117,7 +1068,7 @@ function shop_cancel($chat_id, $pdo, $message_id2, $callback_query_id, $reply_kb
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ خطایی رخ داد.",
+                'text'              => "⚠️ مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
                 'show_alert'        => true,
             ]);
         }
@@ -1126,21 +1077,18 @@ function shop_cancel($chat_id, $pdo, $message_id2, $callback_query_id, $reply_kb
     }
 }
 
-
 function send_order_to_api($service, $link, $quantity, $runs = null, $interval = null, $apiKey = null, $apiUrl = null)
 {
-    
+
     if ($apiKey === null) {
-        
+
         $apiKey = defined('ARZAN_API_KEY') ? ARZAN_API_KEY : 'MuM1bkVFU7923jcqbQxkXkAjJ46RacbN';
     }
 
-    
     if ($apiUrl === null) {
         $apiUrl = 'https://www.arzanpanel-iran.com/arzanpanel/api/v1';
     }
 
-    
     $postData = [
         'key'      => $apiKey,
         'action'   => 'add',
@@ -1149,7 +1097,6 @@ function send_order_to_api($service, $link, $quantity, $runs = null, $interval =
         'quantity' => $quantity,
     ];
 
-    
     if ($runs !== null && $runs !== '') {
         $postData['runs'] = $runs;
     }
@@ -1157,7 +1104,6 @@ function send_order_to_api($service, $link, $quantity, $runs = null, $interval =
         $postData['interval'] = $interval;
     }
 
-    
     try {
         $ch = curl_init();
 
@@ -1168,7 +1114,7 @@ function send_order_to_api($service, $link, $quantity, $runs = null, $interval =
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 30,
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_SSL_VERIFYPEER => false, 
+            CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => false,
             CURLOPT_HTTPHEADER     => [
                 'Content-Type: application/x-www-form-urlencoded',
@@ -1181,30 +1127,27 @@ function send_order_to_api($service, $link, $quantity, $runs = null, $interval =
         $curlErr  = curl_error($ch);
         curl_close($ch);
 
-        
         if ($response === false || !empty($curlErr)) {
             error_log("send_order_to_api: cURL error: " . $curlErr);
             return [
                 'status'  => 'error',
-                'message' => 'خطا در ارتباط با سرور: ' . $curlErr,
+                'message' => 'ارتباط با سرور برقرار نشد: ' . $curlErr,
                 'code'    => $httpCode,
             ];
         }
 
-        
         $decoded = json_decode($response, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             error_log("send_order_to_api: invalid JSON: " . $response);
             return [
                 'status'  => 'error',
-                'message' => 'پاسخ نامعتبر از سرور',
+                'message' => 'پاسخ سرور معتبر نبود',
                 'raw'     => $response,
                 'code'    => $httpCode,
             ];
         }
 
-        
         error_log("send_order_to_api: service=$service, link=$link, qty=$quantity, response=" . $response);
 
         return $decoded;
@@ -1219,19 +1162,18 @@ function send_order_to_api($service, $link, $quantity, $runs = null, $interval =
 }
 function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id, $shop_setting, $step)
 {
-    
+
     if ($shop_setting == "off") {
         bot('answerCallbackQuery', [
             'callback_query_id' => $callback_query_id,
-            'text'              => "✏️ خرید توسط ادمین خاموش میباشد.",
+            'text'              => "🛑 ثبت سفارش موقتاً توسط مدیریت غیرفعال شده است.",
             'show_alert'        => true,
         ]);
         return false;
     }
 
     try {
-        
-        
+
         $parts = explode(",", $step);
 
         $service_id = $parts[1] ?? '';
@@ -1242,14 +1184,13 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
         if ($service_id === '' || $count <= 0 || $totalPrice <= 0 || $target_id === '') {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ اطلاعات سفارش ناقص است، لطفا دوباره شروع کنید.",
+                'text'              => "⚠️ اطلاعات سفارش ناقص است. لطفاً از ابتدا شروع کنید.",
                 'show_alert'        => true,
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("SELECT * FROM `servicesF` WHERE `id` = :id LIMIT 1");
         $stmt->execute(['id' => $service_id]);
         $service = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -1257,14 +1198,13 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
         if ($service === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ سرویس یافت نشد.",
+                'text'              => "🔍 این سرویس پیدا نشد یا حذف شده است.",
                 'show_alert'        => true,
             ]);
             reset_user_step($pdo, $chat_id);
             return false;
         }
 
-        
         $stmtUser = $pdo->prepare("SELECT `id`, `coin` FROM `users` WHERE `id` = :chat_id LIMIT 1");
         $stmtUser->execute(['chat_id' => $chat_id]);
         $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
@@ -1272,28 +1212,27 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
         if ($user === false) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ کاربر یافت نشد.",
+                'text'              => "🔍 حساب شما پیدا نشد. لطفاً /start را ارسال کنید.",
                 'show_alert'        => true,
             ]);
             return false;
         }
 
-        
         $balance = (float)str_replace([',', ' '], '', $user['coin'] ?? '0');
 
-        
         if ($balance < $totalPrice) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ موجودی کافی نیست!",
+                'text'              => "💎 موجودی کافی نیست!",
                 'show_alert'        => true,
             ]);
 
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ <b>موجودی کافی نیست!</b>\n\n"
+                'text'       => "💎 <b>موجودی کافی نیست</b>\n\n"
                               . "💰 موجودی شما: <b>" . number_format($balance) . "</b> تومان\n"
-                              . "💵 مبلغ مورد نیاز: <b>" . number_format($totalPrice) . "</b> تومان",
+                              . "💵 مبلغ سفارش: <b>" . number_format($totalPrice) . "</b> تومان\n\n"
+                              . "برای ادامه، ابتدا کیف پول را شارژ کنید.",
                 'parse_mode' => "HTML",
             ]);
 
@@ -1301,7 +1240,6 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             return false;
         }
 
-        
         $initialValue = 1;
         if (!empty($service['InitialValue']) && is_numeric($service['InitialValue']) && (int)$service['InitialValue'] > 0) {
             $initialValue = (int)$service['InitialValue'];
@@ -1316,9 +1254,6 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             $totalPrice = $calculatedPrice;
         }
 
-        
-        
-        
         $apiResult   = null;
         $apiSuccess  = false;
         $apiOrderId  = null;
@@ -1331,11 +1266,11 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             $apiError = "Service ID (servisId) خالی است.";
             error_log("shop_confirm: servisId empty for service_id=$service_id");
         } else {
-            
+
             $apiResult = send_order_to_api(
-                $apiService,   
-                $target_id,    
-                (int)$count    
+                $apiService,
+                $target_id,
+                (int)$count
             );
 
             if (is_array($apiResult) && isset($apiResult['status']) && $apiResult['status'] === 'success') {
@@ -1350,20 +1285,19 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             }
         }
 
-        
         if (!$apiSuccess) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ خطا در ثبت سفارش. لطفا دوباره تلاش کنید.",
+                'text'              => "⚠️ ثبت سفارش انجام نشد. لطفاً دوباره تلاش کنید.",
                 'show_alert'        => true,
             ]);
 
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ <b>خطا در ثبت سفارش</b>\n\n"
-                              . "متاسفانه در ارتباط با سرور خطایی رخ داد.\n"
-                              . "مبلغی از حساب شما کسر نشد.\n\n"
-                              . "🔁 لطفا دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.",
+                'text'       => "⚠️ <b>سفارش ثبت نشد</b>\n\n"
+                              . "متأسفانه ارتباط با سرور برقرار نشد.\n"
+                              . "✅ مبلغی از کیف پول شما کسر نشده است.\n\n"
+                              . "🔁 دوباره تلاش کنید یا با پشتیبانی در تماس باشید.",
                 'parse_mode' => "HTML",
             ]);
 
@@ -1371,11 +1305,10 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             return false;
         }
 
-        
         $pdo->beginTransaction();
 
         try {
-            
+
             $newBalance = $balance - $totalPrice;
 
             $stmtUpdate = $pdo->prepare("UPDATE `users` SET `coin` = :new_balance WHERE `id` = :chat_id LIMIT 1");
@@ -1388,7 +1321,6 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
                 throw new Exception("خطا در کم کردن موجودی");
             }
 
-            
             $orderId = null;
             try {
                 $stmtOrder = $pdo->prepare("INSERT INTO `orders`
@@ -1413,7 +1345,7 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
                     $orderId = $pdo->lastInsertId();
                 }
             } catch (Throwable $e) {
-                
+
                 error_log("shop_confirm: order insert failed: " . $e->getMessage());
             }
 
@@ -1424,35 +1356,31 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
             throw $e;
         }
 
-        
         reset_user_step($pdo, $chat_id);
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "✅ سفارش با موفقیت ثبت شد!",
+                'text'              => "🎉 سفارش شما ثبت شد!",
                 'show_alert'        => false,
             ]);
         }
 
-        
-        $textSend  = "✅ <b>سفارش با موفقیت ثبت شد!</b>\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
+        $textSend  = "🎉 <b>سفارش شما ثبت شد!</b>\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
         $textSend .= "🧾 <b>شماره سفارش:</b> <code>" . ($orderId ?? $apiOrderId ?? '---') . "</code>\n";
         if ($apiOrderId) {
-            $textSend .= "🔖 <b>کد سفارش API:</b> <code>" . htmlspecialchars($apiOrderId) . "</code>\n";
+            $textSend .= "🔖 <b>کد پیگیری سرور:</b> <code>" . htmlspecialchars($apiOrderId) . "</code>\n";
         }
-        $textSend .= "📌 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
-        $textSend .= "👤 <b>آیدی هدف:</b> <code>" . htmlspecialchars($target_id) . "</code>\n";
+        $textSend .= "🏷 <b>سرویس:</b> " . htmlspecialchars($service['name']) . "\n";
+        $textSend .= "🎯 <b>هدف سفارش:</b> <code>" . htmlspecialchars($target_id) . "</code>\n";
         $textSend .= "🔢 <b>تعداد:</b> " . $count . "\n";
         $textSend .= "📦 <b>تعداد بسته:</b> " . $packages . "\n";
-        $textSend .= "💰 <b>مبلغ پرداختی:</b> " . number_format($totalPrice) . " تومان\n";
-        $textSend .= "💳 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان\n\n";
-        $textSend .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $textSend .= "🙏 از خرید شما سپاسگزاریم.";
+        $textSend .= "💵 <b>مبلغ پرداختی:</b> " . number_format($totalPrice) . " تومان\n";
+        $textSend .= "💎 <b>موجودی جدید:</b> " . number_format($newBalance) . " تومان\n\n";
+        $textSend .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $textSend .= "🙏 از اعتماد شما سپاسگزاریم. سفارش در حال انجام است.";
 
-        
         if (!empty($message_id2)) {
             $editResult = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -1460,7 +1388,7 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
                 'text'         => $textSend,
                 'parse_mode'   => "HTML",
                 'reply_markup' => json_encode(['inline_keyboard' => [
-                    [['text' => "🔙 بازگشت به فروشگاه", 'callback_data' => "shop_user"]],
+                    [['text' => "🛍 برگشت به فروشگاه", 'callback_data' => "shop_user"]],
                 ]]),
             ]);
 
@@ -1496,22 +1424,21 @@ function shop_confirm($chat_id, $pdo, $id_data, $message_id2, $callback_query_id
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
-                'text'              => "❌ خطایی در ثبت سفارش رخ داد.",
+                'text'              => "⚠️ در ثبت سفارش خطایی رخ داد.",
                 'show_alert'        => true,
             ]);
         }
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی در ثبت سفارش رخ داد.\n"
-                          . "در صورت کسر مبلغ، به پشتیبانی اطلاع دهید.",
+            'text'       => "⚠️ در ثبت سفارش خطایی رخ داد.\n"
+                          . "اگر مبلغی از حساب شما کسر شده، به پشتیبانی اطلاع دهید.",
             'parse_mode' => "HTML",
         ]);
 
         return false;
     }
 }
-
 
 function reset_user_step($pdo, $chat_id)
 {
@@ -1525,7 +1452,7 @@ function reset_user_step($pdo, $chat_id)
 function back($chat_id, $reply_kb_options, $pdo)
 {
     try {
-        
+
         $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
         $ok   = $stmt->execute(['chat_id' => $chat_id]);
 
@@ -1533,10 +1460,9 @@ function back($chat_id, $reply_kb_options, $pdo)
             error_log("back: failed to update step for chat_id=$chat_id");
         }
 
-        
         $result = bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "✅ بازگشتیم",
+            'text'         => "🏠 به منوی اصلی برگشتید",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options),
         ]);
@@ -1546,10 +1472,9 @@ function back($chat_id, $reply_kb_options, $pdo)
             return false;
         }
 
-        
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "دکمه کیبورد حذف شد",   
+            'text'         => "⌨️ کیبورد پایین بسته شد.",
             'reply_markup' => json_encode([
                 'remove_keyboard' => true,
             ]),
@@ -1564,7 +1489,7 @@ function back($chat_id, $reply_kb_options, $pdo)
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1572,11 +1497,10 @@ function back($chat_id, $reply_kb_options, $pdo)
     }
 }
 
-
 function sendmessagetouser($chat_id, $pdo, $text, $id_data, $reply_kb_options_back) {
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "📬 پیام خود را برای کاربر ارسال کنید:",
+        'text' => "✍️ پیام خود را برای کاربر بنویسید و ارسال کنید:",
         'reply_markup' => json_encode($reply_kb_options_back),
     ]);
 
@@ -1591,12 +1515,12 @@ function sendmessagetouser($chat_id, $pdo, $text, $id_data, $reply_kb_options_ba
 function sendmessagetouser_end($chat_id, $pdo, $text, $id_step, $reply_kb_options) {
     bot('sendMessage', [
         'chat_id' => $id_step,
-        'text' => "پیام پشتیبانی : $text",
+        'text' => "💬 پاسخ پشتیبانی:\n\n$text",
     ]);
 
     bot('sendMessage', [
         'chat_id' => $chat_id,
-        'text' => "📬 پیام شما با موفقیت ارسال شد.",
+        'text' => "✅ پیام شما برای پشتیبانی ارسال شد. به‌زودی پاسخ می‌گیرید.",
         'reply_markup' => json_encode($reply_kb_options),
     ]);
 
@@ -1608,12 +1532,11 @@ function sendmessagetouser_end($chat_id, $pdo, $text, $id_step, $reply_kb_option
     ]);
 }
 
-
 function helptext_user($chat_id, $pdo, $message_id2, $callback_query_id,$reply_kb_options,$help){
 
 $inline_keyboard = [
             [
-                ['text' => '🔙 بازگشت', 'callback_data' => 'back']
+                ['text' => '⬅️ برگشت', 'callback_data' => 'back']
             ]
         ];
 
@@ -1629,26 +1552,26 @@ $inline_keyboard = [
 
 function add_coin_user($chat_id, $message_id2, $pay_setting)
 {
-    
+
     if ($pay_setting == "off") {
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "📬 افزایش موجودی توسط مدیر خاموش میباشد.",
+            'text'       => "🛑 شارژ کیف پول موقتاً توسط مدیریت غیرفعال شده است.",
             'parse_mode' => "HTML",
         ]);
         return false;
     }
 
     try {
-        $text = "💰 به بخش افزایش موجودی خوش آمدید\n\n"
-              . "👇 از قسمت‌های زیر استفاده کنید:";
+        $text = "💎 <b>شارژ کیف پول</b>\n\n"
+              . "👇 روش پرداخت را انتخاب کنید:";
 
         $keyboard = [
             [
-                ['text' => "💳 کارت به کارت", 'callback_data' => "carttocart"],
+                ['text' => "💳 واریز کارت‌به‌کارت", 'callback_data' => "carttocart"],
             ],
             [
-                ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                ['text' => "⬅️ برگشت", 'callback_data' => "back"],
             ]
         ];
 
@@ -1689,7 +1612,7 @@ function add_coin_user($chat_id, $message_id2, $pay_setting)
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1699,58 +1622,54 @@ function add_coin_user($chat_id, $message_id2, $pay_setting)
 
 function carttocart($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $cartNumber, $message_id2 = null, $callback_query_id = null)
 {
-    
+
     if ($pay_setting == "off") {
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "📬 افزایش موجودی توسط مدیر خاموش میباشد.",
+            'text'       => "🛑 شارژ کیف پول موقتاً توسط مدیریت غیرفعال شده است.",
             'parse_mode' => "HTML",
         ]);
         return false;
     }
 
     try {
-        
+
         $cartNumber = trim($cartNumber ?? '');
 
         if ($cartNumber === '') {
             bot('sendMessage', [
                 'chat_id'    => $chat_id,
-                'text'       => "❌ شماره کارت توسط مدیر تنظیم نشده است.\n"
-                              . "لطفا بعدا تلاش کنید.",
+                'text'       => "⚠️ هنوز شماره کارتی ثبت نشده است.\n"
+                              . "لطفاً کمی بعد دوباره تلاش کنید.",
                 'parse_mode' => "HTML",
             ]);
             return false;
         }
 
-        
         $formattedCard = trim(chunk_split($cartNumber, 4, ' '));
 
-        
-        $text  = "💳 <b>پرداخت کارت به کارت</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "👇 لطفا مبلغ مورد نظر را به شماره کارت زیر واریز کنید:\n\n";
-        $text .= "💳 <b>شماره کارت:</b>\n";
+        $text  = "💳 <b>شارژ با کارت‌به‌کارت</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "👇 مبلغ دلخواه را به شماره کارت زیر واریز کنید:\n\n";
+        $text .= "🏦 <b>شماره کارت:</b>\n";
         $text .= "<code>" . htmlspecialchars($formattedCard) . "</code>\n\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "⚠️ <b>توجه:</b>\n";
-        $text .= "• بعد از واریز، روی دکمه <b>تایید</b> بزنید.\n";
-        $text .= "• سپس تصویر رسید را ارسال کنید.\n\n";
-        $text .= "✅ اگه واریز کردید، روی دکمه زیر بزنید:";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "📌 <b>نکات مهم:</b>\n";
+        $text .= "• بعد از واریز، دکمه <b>«واریز کردم»</b> را بزنید.\n";
+        $text .= "• سپس عکس رسید را ارسال کنید.\n\n";
+        $text .= "✅ بعد از واریز، روی دکمه زیر بزنید:";
 
-        
         $keyboard = [
             [
-                ['text' => "✅ تایید و ارسال رسید", 'callback_data' => "send_receipt"],
+                ['text' => "📤 واریز کردم، ارسال رسید", 'callback_data' => "send_receipt"],
             ],
             [
-                ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                ['text' => "⬅️ برگشت", 'callback_data' => "back"],
             ]
         ];
 
         $reply_markup = json_encode(['inline_keyboard' => $keyboard]);
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -1777,7 +1696,6 @@ function carttocart($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $cartN
             ]);
         }
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
@@ -1793,7 +1711,7 @@ function carttocart($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $cartN
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1803,18 +1721,18 @@ function carttocart($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $cartN
 
 function send_receipt($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $cartNumber, $message_id2, $callback_query_id)
 {
-    
+
     if ($pay_setting == "off") {
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "📬 افزایش موجودی توسط مدیر خاموش میباشد.",
+            'text'       => "🛑 شارژ کیف پول موقتاً توسط مدیریت غیرفعال شده است.",
             'parse_mode' => "HTML",
         ]);
         return false;
     }
 
     try {
-        
+
         $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'send_receipt_photo' WHERE `id` = :chat_id LIMIT 1");
         $ok   = $stmt->execute(['chat_id' => $chat_id]);
 
@@ -1822,26 +1740,23 @@ function send_receipt($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $car
             error_log("send_receipt: failed to update step for chat_id=$chat_id");
         }
 
-        
-        $text  = "📸 <b>ارسال رسید</b>\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $text .= "لطفا <b>تصویر رسید واریز</b> خود را ارسال کنید.\n\n";
-        $text .= "⚠️ <b>توجه:</b>\n";
-        $text .= "• فقط عکس قبول می‌شود (نه فایل، نه متن).\n";
+        $text  = "📸 <b>ارسال رسید پرداخت</b>\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $text .= "لطفاً <b>عکس رسید واریز</b> را ارسال کنید.\n\n";
+        $text .= "📌 <b>نکات مهم:</b>\n";
+        $text .= "• فقط عکس پذیرفته می‌شود (نه فایل و نه متن).\n";
         $text .= "• عکس باید واضح و خوانا باشد.\n";
-        $text .= "• بعد از ارسال، منتظر تایید مدیر باشید.\n\n";
-        $text .= "➖➖➖➖➖➖➖➖➖➖";
+        $text .= "• بعد از ارسال، منتظر تأیید مدیریت بمانید.\n\n";
+        $text .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄";
 
-        
         $keyboard = [
             [
-                ['text' => "🔙 بازگشت", 'callback_data' => "back"],
+                ['text' => "⬅️ برگشت", 'callback_data' => "back"],
             ]
         ];
 
         $reply_markup = json_encode(['inline_keyboard' => $keyboard]);
 
-        
         if (!empty($message_id2)) {
             $result = bot('editMessageText', [
                 'chat_id'      => $chat_id,
@@ -1868,7 +1783,6 @@ function send_receipt($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $car
             ]);
         }
 
-        
         if (!empty($callback_query_id)) {
             bot('answerCallbackQuery', [
                 'callback_query_id' => $callback_query_id,
@@ -1884,7 +1798,7 @@ function send_receipt($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $car
 
         bot('sendMessage', [
             'chat_id'    => $chat_id,
-            'text'       => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'       => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode' => "HTML",
         ]);
 
@@ -1894,7 +1808,7 @@ function send_receipt($chat_id, $pdo, $reply_kb_options_back, $pay_setting, $car
 function send_receipt_photo($chat_id, $pdo, $reply_kb_options, $update, $admin)
 {
     try {
-        
+
         if (!isset($update->message->photo) || empty($update->message->photo)) {
             bot('sendMessage', [
                 'chat_id'      => $chat_id,
@@ -1908,26 +1822,22 @@ function send_receipt_photo($chat_id, $pdo, $reply_kb_options, $update, $admin)
 
         $photo      = $update->message->photo ?? null;
 
-        
-        
         $largest = end($photo);
         $fileId = $photo[count($photo) - 1]->file_id;
 
         if (empty($fileId)) {
             bot('sendMessage', [
                 'chat_id'      => $chat_id,
-                'text'         => "❌ خطا در دریافت عکس، لطفا دوباره تلاش کنید.",
+                'text'         => "⚠️ عکس دریافت نشد. لطفاً دوباره ارسال کنید.",
                 'parse_mode'   => "HTML",
                 'reply_markup' => json_encode($reply_kb_options),
             ]);
             return false;
         }
 
-        
         $stmt = $pdo->prepare("UPDATE `users` SET `step` = 'none' WHERE `id` = :chat_id LIMIT 1");
         $stmt->execute(['chat_id' => $chat_id]);
 
-        
         bot('sendMessage', [
             'chat_id'      => $chat_id,
             'text'         => "✅ <b>رسید شما دریافت شد</b>\n\n"
@@ -1937,36 +1847,33 @@ function send_receipt_photo($chat_id, $pdo, $reply_kb_options, $update, $admin)
             'reply_markup' => json_encode($reply_kb_options),
         ]);
 
-        
         if (empty($admin)) {
             error_log("send_receipt_photo: admin is empty for chat_id=$chat_id");
             return false;
         }
 
-        
         $stmtUser = $pdo->prepare("SELECT `id`, `coin`, `number` FROM `users` WHERE `id` = :chat_id LIMIT 1");
         $stmtUser->execute(['chat_id' => $chat_id]);
         $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
 
-        $caption  = "📸 <b>رسید جدید</b>\n";
-        $caption .= "➖➖➖➖➖➖➖➖➖➖\n\n";
-        $caption .= "👤 <b>کاربر:</b> <code>" . $chat_id . "</code>\n";
+        $caption  = "📸 <b>رسید پرداخت جدید</b>\n";
+        $caption .= "┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $caption .= "🆔 <b>کاربر:</b> <code>" . $chat_id . "</code>\n";
 
         if ($user !== false) {
             if (!empty($user['number'])) {
                 $caption .= "📱 <b>شماره:</b> <code>" . htmlspecialchars($user['number']) . "</code>\n";
             }
             $balance = (float)str_replace([',', ' '], '', $user['coin'] ?? '0');
-            $caption .= "💰 <b>موجودی فعلی:</b> " . number_format($balance) . " تومان\n";
+            $caption .= "💎 <b>موجودی فعلی:</b> " . number_format($balance) . " تومان\n";
         }
 
-        $caption .= "\n➖➖➖➖➖➖➖➖➖➖\n\n";
-        $caption .= "👇 برای افزایش موجودی روی دکمه زیر بزنید:";
+        $caption .= "\n┄┄┄┄┄┄┄┄┄┄┄┄┄┄\n\n";
+        $caption .= "👇 برای شارژ حساب کاربر، دکمه زیر را بزنید:";
 
-        
         $adminKeyboard = [
             [
-                ['text' => "➕ افزایش موجودی", 'callback_data' => "inc_balance:" . $chat_id],
+                ['text' => "💎 شارژ حساب کاربر", 'callback_data' => "inc_balance:" . $chat_id],
             ]
         ];
 
@@ -1987,7 +1894,7 @@ function send_receipt_photo($chat_id, $pdo, $reply_kb_options, $update, $admin)
 
         bot('sendMessage', [
             'chat_id'      => $chat_id,
-            'text'         => "❌ خطایی رخ داد، لطفا دوباره تلاش کنید.",
+            'text'         => "⚠️ مشکلی پیش آمد. لطفاً چند لحظه بعد دوباره تلاش کنید.",
             'parse_mode'   => "HTML",
             'reply_markup' => json_encode($reply_kb_options),
         ]);
