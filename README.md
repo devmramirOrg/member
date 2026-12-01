@@ -1,60 +1,74 @@
-<div dir="rtl" align="right">
+# 🤖 ربات تلگرام فروش خدمات شبکه‌های اجتماعی
 
-# 🤖 ربات تلگرام فروش خدمات (ممبر، فالوور و ...)
+یک ربات فروشگاهی تلگرام با **PHP و MySQL** برای فروش خدمات شبکه‌های اجتماعی مانند ممبر تلگرام، فالوور اینستاگرام، بازدید و سایر سرویس‌ها.
 
-یک ربات فروشگاهی تلگرام با **PHP** و **MySQL** برای فروش خدمات شبکه‌های اجتماعی (ممبر، فالوور، بازدید و ...). کاربران موجودی کیف پول خود را شارژ می‌کنند، سرویس انتخاب می‌کنند و سفارش به‌صورت خودکار از طریق **API پنل SMM** ثبت می‌شود. مدیریت کامل ربات (سرویس‌ها، کاربران، متن‌ها، پیام همگانی و ...) از داخل خود تلگرام انجام می‌شود.
+کاربران می‌توانند موجودی کیف پول خود را افزایش دهند، سرویس موردنظر را انتخاب کنند و سفارش خود را به‌صورت خودکار از طریق **API پنل SMM** ثبت کنند. مدیریت کامل ربات شامل سرویس‌ها، کاربران، پیام‌ها، پرداخت‌ها و تنظیمات از طریق پنل مدیریتی داخل تلگرام انجام می‌شود.
 
 ---
 
 ## ✨ امکانات
 
 ### 👤 بخش کاربر
-- 🛒 **خرید سرویس**: انتخاب دسته‌بندی، انتخاب سرویس، وارد کردن تعداد و لینک/آیدی، تأیید نهایی و ثبت سفارش
-- 💳 **افزایش موجودی** به روش کارت‌به‌کارت و ارسال عکس رسید برای تأیید مدیر
-- 👤 **حساب کاربری** و نمایش موجودی
-- 📬 **پشتیبانی**: ارسال پیام به مدیر و دریافت پاسخ داخل ربات
-- 📋 **حریم خصوصی، قوانین و راهنما** با متن قابل ویرایش
-- 🔰 **عضویت اجباری** در کانال‌ها (قابل تنظیم)
+
+- 🛒 **خرید سرویس:** انتخاب دسته‌بندی، انتخاب سرویس، وارد کردن تعداد و لینک یا آیدی، تأیید نهایی و ثبت سفارش
+- 💳 **افزایش موجودی:** پرداخت کارت‌به‌کارت و ارسال تصویر رسید برای تأیید مدیر
+- 👤 **حساب کاربری:** مشاهده اطلاعات حساب و موجودی کیف پول
+- 📬 **پشتیبانی:** ارسال پیام به مدیر و دریافت پاسخ از طریق ربات
+- 📋 **حریم خصوصی، قوانین و راهنما:** متن‌های قابل ویرایش
+- 🔰 **عضویت اجباری:** امکان تنظیم عضویت کاربران در کانال‌های مشخص
 
 ### 🛠 پنل مدیریت (`/admin`)
-- 📊 آمار ربات (کل کاربران، امروز، ۷ روز و ۳۰ روز اخیر، فعال، مسدود، تعداد کانال‌ها و ادمین‌ها)
-- 📨 پیام همگانی و فوروارد همگانی
-- 👀 بررسی اطلاعات کاربر، افزایش و کاهش موجودی
-- 📭 ارسال پیام مستقیم به کاربر
-- ❌ بن و آزاد کردن کاربر
-- 👤 اضافه و حذف ادمین
-- ✅ روشن و خاموش کردن ربات، خرید، پرداخت و پشتیبانی
-- 🗂 ویرایش متن‌های ربات (خوش‌آمدگویی، قوانین، راهنما، پشتیبانی، عضویت اجباری)
-- ⚙️ مدیریت **دسته‌بندی‌ها و سرویس‌ها** (نام، توضیحات، حداقل و حداکثر تعداد، قیمت، شناسه سرویس در پنل و ...)
+
+- 📊 نمایش آمار ربات شامل کاربران کل، کاربران امروز، ۷ روز و ۳۰ روز اخیر، کاربران فعال و مسدود، تعداد کانال‌ها و مدیران
+- 📨 ارسال پیام همگانی و فوروارد همگانی
+- 👀 مشاهده اطلاعات کاربران و افزایش یا کاهش موجودی
+- 📭 ارسال پیام مستقیم به کاربران
+- ❌ مسدودسازی و آزادسازی کاربران
+- 👤 افزودن و حذف مدیران
+- ✅ فعال و غیرفعال کردن ربات، خرید، پرداخت و پشتیبانی
+- 🗂 مدیریت و ویرایش متن‌های ربات
+- ⚙️ مدیریت دسته‌بندی‌ها و سرویس‌ها شامل نام، توضیحات، حداقل و حداکثر تعداد، قیمت و شناسه سرویس در پنل
 - 🛡 فیلتر خودکار پیام‌های حاوی کد مخرب از کاربران عادی
 
 ---
 
 ## 🧱 ساختار پروژه
 
-```
+```text
 member/
-├── index.php                  # نقطه ورود وب‌هوک؛ دریافت آپدیت‌ها و مسیریابی
+├── index.php
 └── config/
     ├── database/
-    │   ├── config.php         # اتصال دیتابیس، توکن ربات، آیدی ادمین، شماره کارت
-    │   └── table.php          # ساخت جدول‌های دیتابیس (یک‌بار اجرا شود)
+    │   ├── config.php
+    │   └── table.php
     ├── function/
-    │   ├── function.php       # تابع bot()، تنظیمات و متن‌های پیش‌فرض
-    │   └── keyboard.php       # کیبوردها و عنوان دکمه‌ها
+    │   ├── function.php
+    │   └── keyboard.php
     ├── user/
-    │   └── function.php       # منطق کاربر: خرید، کیف پول، رسید، پشتیبانی
+    │   └── function.php
     └── admin/
-        └── function.php       # منطق پنل مدیریت
+        └── function.php
 ```
+
+| فایل | توضیحات |
+|---|---|
+| `index.php` | نقطه ورود وب‌هوک، دریافت آپدیت‌ها و مسیریابی |
+| `database/config.php` | تنظیمات دیتابیس، توکن ربات، آیدی مدیر و شماره کارت |
+| `database/table.php` | ساخت جدول‌های دیتابیس |
+| `function/function.php` | توابع اصلی، تنظیمات و متن‌های پیش‌فرض |
+| `function/keyboard.php` | مدیریت کیبوردها و دکمه‌های ربات |
+| `user/function.php` | منطق بخش کاربران، خرید، کیف پول، رسید و پشتیبانی |
+| `admin/function.php` | منطق پنل مدیریت |
+
+---
 
 ## 🗄 جدول‌های دیتابیس
 
 | جدول | کاربرد |
-|------|--------|
-| `users` | اطلاعات کاربران، مرحله (step) و موجودی |
-| `admin` | لیست ادمین‌ها |
-| `setting` | وضعیت روشن و خاموش بخش‌ها |
+|---|---|
+| `users` | اطلاعات کاربران، مرحله و موجودی |
+| `admin` | لیست مدیران |
+| `setting` | وضعیت فعال یا غیرفعال بخش‌های ربات |
 | `texts` | متن‌های قابل ویرایش ربات |
 | `servicesA` | دسته‌بندی سرویس‌ها |
 | `servicesF` | سرویس‌ها و قیمت‌ها |
@@ -66,18 +80,40 @@ member/
 
 ## ⚙️ پیش‌نیازها
 
-- PHP نسخه ۷.۴ یا بالاتر (پیشنهادی ۸+) با اکستنشن‌های `pdo_mysql`، `curl`، `json` و `mbstring`
+- PHP نسخه 7.4 یا بالاتر (پیشنهاد: PHP 8+)
+- اکستنشن‌های PHP:
+  - `pdo_mysql`
+  - `curl`
+  - `json`
+  - `mbstring`
 - MySQL یا MariaDB
-- هاست یا سرور با دامنه‌ی **HTTPS** (برای وب‌هوک تلگرام)
-- توکن ربات از [@BotFather](https://t.me/BotFather)
-- حساب و کلید API در یک پنل SMM سازگار (ساختار `key / action / service / link / quantity`)
+- هاست یا سرور دارای دامنه و گواهی SSL فعال (HTTPS)
+- توکن ربات تلگرام از [@BotFather](https://t.me/BotFather)
+- حساب کاربری و کلید API در یک پنل SMM سازگار
+
+ساختار API مورد انتظار:
+
+```text
+key / action / service / link / quantity
+```
+
+---
 
 ## 🚀 نصب و راه‌اندازی
 
-**۱. آپلود سورس**
-پوشه‌ی `member` را روی هاست خود آپلود کنید.
+### 1. آپلود سورس
 
-**۲. تنظیم `config/database/config.php`**
+پوشه `member` را روی هاست یا سرور خود آپلود کنید.
+
+### 2. تنظیم دیتابیس و اطلاعات ربات
+
+فایل زیر را باز کنید:
+
+```text
+config/database/config.php
+```
+
+اطلاعات اتصال دیتابیس و ربات را مطابق نمونه زیر تنظیم کنید:
 
 ```php
 $serverName   = "localhost";
@@ -91,54 +127,291 @@ $bot_username = "یوزرنیم_ربات";
 $cartNumber   = "شماره_کارت_برای_واریز";
 ```
 
-**۳. ساخت جدول‌ها**
-فایل `config/database/table.php` را یک‌بار در مرورگر اجرا کنید، سپس **حتماً آن را از سرور حذف کنید**.
+### 3. ساخت جدول‌های دیتابیس
 
-**۴. تنظیم کلید API پنل SMM**
-آدرس و کلید پنل را در تابع `send_order_to_api` (فایل `config/user/function.php`) تنظیم کنید. ترجیحاً کلید را با `define('ARZAN_API_KEY', '...')` در فایل تنظیمات قرار دهید و مقدار پیش‌فرض داخل کد را پاک کنید.
+فایل زیر را یک‌بار اجرا کنید:
 
-**۵. تنظیم وب‌هوک**
-
+```text
+config/database/table.php
 ```
+
+پس از ایجاد جدول‌ها، **حتماً این فایل را از روی سرور حذف کنید.**
+
+### 4. تنظیم API پنل SMM
+
+آدرس API و کلید دسترسی پنل خود را در تابع `send_order_to_api` در فایل زیر تنظیم کنید:
+
+```text
+config/user/function.php
+```
+
+توصیه می‌شود کلید API را در فایل تنظیمات به‌صورت امن نگهداری کنید و مقدار پیش‌فرض آن را داخل کد قرار ندهید.
+
+### 5. تنظیم وب‌هوک تلگرام
+
+آدرس زیر را با توکن ربات و دامنه خود جایگزین کنید:
+
+```text
 https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://YOUR-DOMAIN/member/index.php
 ```
 
-**۶. شروع کار**
-در ربات `/start` و برای پنل مدیریت `/admin` را بزنید. ابتدا از بخش تنظیمات، دسته‌بندی و سرویس بسازید.
+### 6. شروع کار
+
+- برای شروع ربات دستور `/start` را ارسال کنید.
+- برای ورود به پنل مدیریت دستور `/admin` را ارسال کنید.
+- ابتدا از بخش مدیریت، دسته‌بندی‌ها و سرویس‌های موردنظر خود را ایجاد کنید.
 
 ---
 
-## 🔄 روند سفارش
+## 🔄 روند ثبت سفارش
 
-```
-انتخاب دسته‌بندی ← انتخاب سرویس ← وارد کردن تعداد و لینک
-        ← بررسی موجودی ← تأیید نهایی ← کسر موجودی
-        ← ارسال سفارش به API پنل ← ذخیره در جدول orders
+```text
+انتخاب دسته‌بندی
+       ↓
+انتخاب سرویس
+       ↓
+وارد کردن تعداد و لینک
+       ↓
+بررسی موجودی کیف پول
+       ↓
+تأیید نهایی سفارش
+       ↓
+کسر موجودی کاربر
+       ↓
+ارسال سفارش به API پنل SMM
+       ↓
+ذخیره سفارش در جدول orders
 ```
 
 ---
 
 ## 🔐 نکات امنیتی
 
-- فایل `config.php` و `table.php` را هرگز در مخزن عمومی با اطلاعات واقعی قرار ندهید.
-- کلید API، توکن ربات و شماره کارت را فقط روی سرور تنظیم کنید.
-- پس از نصب، `table.php` را حذف کنید.
-- در محیط پروداکشن، `CURLOPT_SSL_VERIFYPEER` را روی `true` بگذارید.
-
-## 🤝 مشارکت
-
-Pull Request و Issue برای بهبود پروژه خوشحال‌کننده است.
+- فایل‌های `config.php` و `table.php` را با اطلاعات واقعی در مخزن عمومی قرار ندهید.
+- توکن ربات، کلید API و اطلاعات حساس را فقط روی سرور نگهداری کنید.
+- پس از نصب، فایل `table.php` را از سرور حذف کنید.
+- در محیط عملیاتی، گزینه `CURLOPT_SSL_VERIFYPEER` را روی `true` قرار دهید.
+- از اطلاعات حساس و فایل‌های تنظیمات نسخه پشتیبان امن تهیه کنید.
 
 ---
 
-<p align="center">
+## 🤝 مشارکت در پروژه
 
-### 💙 طراحی شده توسط تیم الا کد
+از پیشنهادها، گزارش مشکلات و مشارکت توسعه‌دهندگان برای بهبود این پروژه استقبال می‌کنیم.
 
-📣 [کانال تلگرام ما](https://t.me/alacode)
+برای مشارکت می‌توانید از طریق بخش‌های زیر اقدام کنید:
 
-🌐 [وبسایت ما](https://alateam.ir)
+- ایجاد Issue برای گزارش مشکل یا پیشنهاد قابلیت جدید
+- ارسال Pull Request برای بهبود کد و افزودن امکانات
 
-</p>
+---
 
-</div>
+# 🇬🇧 English Documentation
+
+## 🤖 Telegram Social Media Services Selling Bot
+
+A Telegram-based shop bot developed using **PHP and MySQL**, designed to sell social media services such as Telegram members, Instagram followers, post views, and other SMM services.
+
+Users can top up their wallet balance, browse available service categories, select a service, and place orders automatically through a compatible **SMM Panel API**.
+
+The bot also provides a comprehensive administration panel directly inside Telegram, allowing administrators to manage users, services, payments, orders, messages, and bot settings.
+
+## ✨ Features
+
+### 👤 User Features
+
+- 🛒 **Service Purchasing:** Browse categories, select services, enter quantities and target links or usernames, review and confirm orders.
+- 💳 **Wallet Top-up:** Add balance through card-to-card payments and submit payment receipt images for administrator approval.
+- 👤 **User Account:** View account information and wallet balance.
+- 📬 **Support System:** Send messages to administrators and receive replies directly through the bot.
+- 📋 **Editable Information:** Privacy policy, terms of service, and help documentation.
+- 🔰 **Mandatory Channel Membership:** Require users to join configured Telegram channels.
+
+### 🛠 Administration Panel (`/admin`)
+
+- 📊 **Statistics Dashboard:** View total users, daily users, weekly and monthly statistics, active and blocked users, channels, and administrators.
+- 📨 **Broadcast Messaging:** Send broadcast messages and forwarded messages to users.
+- 👀 **User Management:** View user information and increase or decrease wallet balances.
+- 📭 **Direct Messaging:** Send private messages to individual users.
+- ❌ **User Moderation:** Block and unblock users.
+- 👤 **Administrator Management:** Add or remove administrators.
+- ✅ **Bot Controls:** Enable or disable the bot, purchasing system, payment system, and support section.
+- 🗂 **Text Management:** Edit welcome messages, rules, help text, support messages, and mandatory membership messages.
+- ⚙️ **Service Management:** Manage service categories and services, including names, descriptions, minimum and maximum quantities, prices, and external service IDs.
+- 🛡 **Security Filter:** Automatically filter messages containing potentially malicious code sent by regular users.
+
+## 🧱 Project Structure
+
+```text
+member/
+├── index.php
+└── config/
+    ├── database/
+    │   ├── config.php
+    │   └── table.php
+    ├── function/
+    │   ├── function.php
+    │   └── keyboard.php
+    ├── user/
+    │   └── function.php
+    └── admin/
+        └── function.php
+```
+
+| File | Description |
+|---|---|
+| `index.php` | Main webhook entry point, update handling, and request routing |
+| `database/config.php` | Database connection and bot configuration |
+| `database/table.php` | Database table creation |
+| `function/function.php` | Core functions, settings, and default messages |
+| `function/keyboard.php` | Telegram keyboards and button labels |
+| `user/function.php` | User operations, purchases, wallet, payments, and support |
+| `admin/function.php` | Administration panel logic |
+
+## 🗄 Database Tables
+
+| Table | Description |
+|---|---|
+| `users` | User information, current step, and wallet balance |
+| `admin` | Administrator accounts |
+| `setting` | Bot and feature settings |
+| `texts` | Editable bot messages |
+| `servicesA` | Service categories |
+| `servicesF` | Services and pricing information |
+| `channels` | Mandatory membership channels |
+| `pays` | Payments and submitted receipts |
+| `orders` | Orders and their statuses |
+
+## ⚙️ Requirements
+
+- PHP 7.4 or newer (PHP 8+ recommended)
+- PHP extensions:
+  - `pdo_mysql`
+  - `curl`
+  - `json`
+  - `mbstring`
+- MySQL or MariaDB
+- A web hosting account or server with a valid HTTPS certificate
+- Telegram Bot API token from [@BotFather](https://t.me/BotFather)
+- An account and API key from a compatible SMM panel
+
+Expected SMM API request parameters:
+
+```text
+key / action / service / link / quantity
+```
+
+## 🚀 Installation and Setup
+
+### 1. Upload the Source Code
+
+Upload the `member` directory to your web hosting account or server.
+
+### 2. Configure Database and Bot Credentials
+
+Open:
+
+```text
+config/database/config.php
+```
+
+Configure your database credentials and Telegram bot information:
+
+```php
+$serverName   = "localhost";
+$db_name      = "YOUR_DATABASE";
+$db_user      = "YOUR_DATABASE_USER";
+$db_pass      = "YOUR_DATABASE_PASSWORD";
+
+$token        = "YOUR_BOT_TOKEN";
+$admin        = "YOUR_ADMIN_TELEGRAM_ID";
+$bot_username = "YOUR_BOT_USERNAME";
+$cartNumber   = "YOUR_CARD_NUMBER";
+```
+
+### 3. Create Database Tables
+
+Run the following file once:
+
+```text
+config/database/table.php
+```
+
+After the tables have been created successfully, **delete this file from your server** for security reasons.
+
+### 4. Configure the SMM Panel API
+
+Configure your SMM panel API URL and API key in the `send_order_to_api` function located in:
+
+```text
+config/user/function.php
+```
+
+For better security, store your API key in a protected configuration file or environment variable instead of hardcoding it into the source code.
+
+### 5. Configure the Telegram Webhook
+
+Use the following URL after replacing the placeholders with your actual bot token and domain:
+
+```text
+https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://YOUR-DOMAIN/member/index.php
+```
+
+### 6. Start Using the Bot
+
+- Send `/start` to your bot to access the user interface.
+- Send `/admin` to access the administration panel.
+- Create your service categories and services through the admin panel before accepting orders.
+
+## 🔄 Order Processing Workflow
+
+```text
+Select a Category
+       ↓
+Select a Service
+       ↓
+Enter Quantity and Target Link
+       ↓
+Check Wallet Balance
+       ↓
+Confirm the Order
+       ↓
+Deduct User Balance
+       ↓
+Submit Order to SMM Panel API
+       ↓
+Save Order in the Database
+```
+
+## 🔐 Security Recommendations
+
+- Never upload real database credentials or sensitive configuration files to a public repository.
+- Keep your Telegram bot token, SMM API key, and payment information secure.
+- Delete `table.php` after the initial database setup.
+- Set `CURLOPT_SSL_VERIFYPEER` to `true` in production environments.
+- Use secure backups for your database and configuration files.
+- Restrict access to sensitive configuration files on your server.
+
+## 🤝 Contributing
+
+Contributions and suggestions are welcome!
+
+You can help improve this project by:
+
+- Opening an Issue to report bugs or suggest new features.
+- Submitting a Pull Request with improvements or additional functionality.
+- Reviewing the source code and suggesting security or performance improvements.
+
+---
+
+## 💙 Developed by AlaCode Team
+
+**Designed and developed with ❤️ by the AlaCode Team.**
+
+📣 **Telegram Channel:** [@AlaCode](https://t.me/alacode)
+
+🌐 **Official Website:** [https://alateam.ir](https://alateam.ir)
+
+💻 **GitHub Repository:** [devmramirOrg/member](https://github.com/devmramirOrg/member)</WritingBlock}
+
+می‌توانی همین محتوا را مستقیماً جایگزین فایل `README.md` مخزن GitHub کنی.
